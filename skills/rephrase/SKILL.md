@@ -1,7 +1,6 @@
 ---
 name: rephrase
-description: "Rewrite a draft prompt for an AI agent in the words an expert in its field would use. Use for /rephrase."
-disable-model-invocation: true
+description: "Rewrite a draft prompt for an AI agent in the words an expert in its field would use. Use for /rephrase, or when asked to rewrite or condense a prompt or an issue for an agent."
 ---
 
 Rewrite the operator's draft prompt the way a senior practitioner in its field would write it. Don't do the task itself.

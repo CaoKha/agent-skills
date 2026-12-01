@@ -80,7 +80,7 @@ Steps (a failure: report, next issue). `h` = `od -An -tx1 -N16 /dev/urandom | tr
 4. `herdr-core run --bg --no-parent --outlive-parent --keep --name <name> --cwd <worktree> --label herdr.space=<reused or sp$(h)> --label herdr.tab=tb$(h) --label <dedup label> -- <login shell> -lic 'exec claude "$1"' issue-intake "<prompt>"`. Errors: stop the batch. `<login shell>` is the account's shell from the user database, never `$SHELL` (a caller such as Claude Code's Bash tool sets it to `/bin/bash`): macOS `dscl . -read ~ UserShell | awk '{print $2}'`, Linux `getent passwd "$USER" | cut -d: -f7`. It loads my shell setup (mise and the rest of PATH): `herdr-core run` passes only the herdr daemon's PATH, and Claude's hooks fail without it.
 5. Not busy within 60 s: `herdr-core read <name>`, report, stop the batch.
 
-Prompt, with `<brief>` = the issue's description or body rewritten per `~/.agents/skills/rephrase/SKILL.md` and condensed. Keep every requirement, constraint, acceptance criterion, repro step, and file or symbol name; drop background and repetition. Skip rephrase's code reading (the session reads the code), and use only its code block, not its term list. An empty description gives an empty brief.
+Prompt, with `<brief>` = the issue's description or body rewritten with the rephrase skill and condensed. Keep every requirement, constraint, acceptance criterion, repro step, and file or symbol name; drop background and repetition. Skip rephrase's code reading (the session reads the code), and use only its code block, not its term list. An empty description gives an empty brief.
 
 ```
 <header>
