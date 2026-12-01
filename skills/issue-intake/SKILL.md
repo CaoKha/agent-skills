@@ -102,7 +102,7 @@ Read only: change no code and post nothing to the issue tracker.
 `fix` tail, with `<review step>` = `Then run the repo's <review> skill on that commit and amend its fixes. Repeat until a full review passes: no reviewer reports a blocker.` when `review` is set, else nothing (lean-mode's "Check the diff" step is the gate):
 
 ```
-4. Fix verdict: invoke the lean-mode skill and fix it on this branch in lean mode, following the repo's AGENTS.md or CLAUDE.md. Commit, signed per ~/.claude/lessons/git-signing.md. <review step> Don't push or open a PR before the checks pass. Then push and open a draft PR per ~/.claude/lessons/pull-requests.md: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
+4. Fix verdict: invoke the lean-mode skill and fix it on this branch in lean mode, following the repo's AGENTS.md or CLAUDE.md. Commit. <review step> Don't push or open a PR before the checks pass. Then push and open a draft PR: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
 5. Don't fix verdict: change nothing, stop.
 Post nothing to the issue tracker. Blocked: ask me here.
 ```
