@@ -4,7 +4,7 @@ My user-scope agent skills, shared by Claude Code and pi.
 
 - `skills/`: one folder per skill (`SKILL.md` plus any supporting files). Pi reads `~/.agents/skills/` directly.
 - `sync-skills.sh`: links each skill into `~/.claude/skills/` and removes pi links that would load a skill twice.
-- `claude-skip.txt`: skills kept out of Claude Code (built-in name clashes, GSD-only skills). Pi still loads them.
+- `claude-skip.txt`: skills kept out of Claude Code (pi-only skills, built-in name clashes). Pi still loads them.
 
 ## Set up a new machine
 

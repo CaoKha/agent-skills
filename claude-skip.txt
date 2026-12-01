@@ -1,18 +1,3 @@
 # Skills in ~/.agents/skills that sync-skills.sh does NOT link into ~/.claude/skills.
 # Pi still loads all of them from ~/.agents/skills. One name per line.
-
-# Same name as a Claude Code built-in (/btw, /review, /security-review)
-btw
-review
-security-review
-
-# Tied to GSD-2 (.gsd/ files, GSD tools, GSD workflow conventions)
-create-gsd-extension
-create-skill
-create-workflow
-decompose-into-slices
-forensics
-github-workflows
-spike-wrap-up
-verify-before-complete
-write-milestone-brief
+# Use it for pi-only skills or names that clash with a Claude Code built-in.
