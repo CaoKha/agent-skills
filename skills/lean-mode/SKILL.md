@@ -39,7 +39,7 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 ## 4. Check the diff
 
 - Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
-- Tier M and L: spawn one reviewer with `Agent`, `subagent_type: "general-purpose"`, `model: "opus"`, `effort: "high"`. The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
+- Tier M and L: start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
 ## Token rules
