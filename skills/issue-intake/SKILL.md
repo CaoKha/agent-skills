@@ -1,6 +1,6 @@
 ---
 name: issue-intake
-description: Pick up my Linear or GitHub issues that have no PR. For each, create a <prefix>-<slug> worktree, open a Claude session via herdr-core, get a fix / don't fix verdict, and on fix let it fix, pass the review gate, then open a draft PR. Use on "issue intake", "pick up my issues". Safe to rerun.
+description: Pick up my Linear or GitHub issues that have no PR. For each, create a <prefix>-<slug> worktree, open a coding-agent session via herdr-core, get a fix / don't fix verdict, and on fix let it fix, pass the review gate, then open a draft PR. Use on "issue intake", "pick up my issues". Safe to rerun.
 ---
 
 Never delete or close anything. Use `herdr-core`, never the `herdr` CLI.
@@ -19,6 +19,8 @@ From the arguments as `key=value`, else the default. Ask once, all together, for
 | `verdict-only` | none: comma-separated labels that make an issue `verdict only` |
 | `review` | the repo's review skill, if it names one in AGENTS.md or CLAUDE.md; else none |
 | `max` | `5` new sessions per run |
+| `agent` | the CLI of the coding agent running this skill (`claude`, `pi`, `codex`, …) |
+| `model` | none: the agent's own default. Else passed as `--model <model>` |
 
 Examples: `/issue-intake team=Platform repo=acme/app verdict-only=needs-human review=code-review`, `/issue-intake repo=owner/name status=in-progress`.
 
@@ -77,7 +79,7 @@ Steps (a failure: report, next issue). `h` = `od -An -tx1 -N16 /dev/urandom | tr
    - Wait until no terminal in `herdr-core ls --json` whose name ends in `-<digits>` (an issue session, any tracker) is busy (check each with `get`: `ls` has no `msg`). Poll every 30 s. `ls` fails or a wait passes 2 h: stop the batch.
    - Free memory under 4 GB: stop the batch. Linux: `awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo` (MB). macOS: `vm_stat | awk '/page size/{p=$8} /Pages (free|inactive|speculative|purgeable)/{gsub(/\./,"",$NF); s+=$NF} END{print int(s*p/1048576)}'` (MB).
    - **fetch** again. Not **eligible** or **has PR**: skip. Became `verdict only`: switch. Would become `fix`: ask me first.
-4. `herdr-core run --bg --no-parent --outlive-parent --keep --name <name> --cwd <worktree> --label herdr.space=<reused or sp$(h)> --label herdr.tab=tb$(h) --label <dedup label> -- <login shell> -lic 'exec claude "$1"' issue-intake "<prompt>"`. Errors: stop the batch. `<login shell>` is the account's shell from the user database, never `$SHELL` (a caller such as Claude Code's Bash tool sets it to `/bin/bash`): macOS `dscl . -read ~ UserShell | awk '{print $2}'`, Linux `getent passwd "$USER" | cut -d: -f7`. It loads my shell setup (mise and the rest of PATH): `herdr-core run` passes only the herdr daemon's PATH, and Claude's hooks fail without it.
+4. `herdr-core run --bg --no-parent --outlive-parent --keep --name <name> --cwd <worktree> --label herdr.space=<reused or sp$(h)> --label herdr.tab=tb$(h) --label <dedup label> -- <login shell> -lic 'exec "$@"' issue-intake <agent> [--model <model>] "<prompt>"`. Errors: stop the batch. `<login shell>` is the account's shell from the user database, never `$SHELL` (a caller such as Claude Code's Bash tool sets it to `/bin/bash`): macOS `dscl . -read ~ UserShell | awk '{print $2}'`, Linux `getent passwd "$USER" | cut -d: -f7`. It loads my shell setup (mise and the rest of PATH): `herdr-core run` passes only the herdr daemon's PATH, and the agent's hooks and tools fail without it.
 5. Not busy within 60 s: `herdr-core read <name>`, report, stop the batch.
 
 Prompt, with `<brief>` = the issue's description or body rewritten with the rephrase skill and condensed. Keep every requirement, constraint, acceptance criterion, repro step, and file or symbol name; drop background and repetition. Skip rephrase's code reading (the session reads the code), and use only its code block, not its term list. An empty description gives an empty brief.
