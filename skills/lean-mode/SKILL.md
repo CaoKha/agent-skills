@@ -1,0 +1,54 @@
+---
+name: lean-mode
+description: 'Write high-quality code at low token cost: shape first, smallest diff, a scripted slop check, one fresh-context reviewer only when the change is big enough to need it, and proof from a real run. A trimmed version of pstack poteto-mode. Use for /lean-mode or when asked to work in lean mode.'
+---
+
+# Lean mode
+
+Spend tokens on the three things that buy quality: design before code, a check you run, and one review by an agent that did not write the code. Everything else is earned by evidence. `<dir>` is the folder that holds this file.
+
+## 1. Frame (first reply)
+
+State the goal, the smallest change that meets it, and a done check that can pass or fail. Then pick the lowest tier that fits.
+
+| Tier | When | Review |
+| --- | --- | --- |
+| S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` only |
+| M | everything else | `slop-check.sh` + one reviewer |
+| L | contested design, concurrency, auth, money, data loss, migration, or two failed fixes | two shape sketches first, then the reviewer in adversary mode |
+
+Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes that share one premise fail (write the premise down and test it directly before a third fix).
+
+## 2. Build
+
+Apply the items the change touches.
+
+1. **Shape first.** Name the data shape before logic. A state machine over booleans that must agree, a union or table over a growing if/else chain, one owner per piece of state. Keep plain code when the shape is local and won't grow.
+2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need.
+3. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
+4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters. Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
+5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies.
+6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault.
+7. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.
+8. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change.
+
+## 3. Prove
+
+Run the real thing: the command, the flow, the stored value. "It compiles" and "tests pass" are not proof of the feature. For a bug, show the repro failing before the fix and passing after. Show trimmed output (tail, grep, counts), never whole logs.
+
+## 4. Check the diff
+
+- Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
+- Tier M and L: spawn one reviewer with `Agent`, `subagent_type: "general-purpose"`, `model: "opus"`, `effort: "high"`. The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
+- Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
+
+## Token rules
+
+- Write the code yourself. A delegate re-reads everything you already read. Delegate only bulk reading whose conclusion is all you need (a wide search, a long log).
+- Read narrowly: search, then read the ranges you need. Don't re-read a file you just edited.
+- No parallel prototypes or model panels unless the user asks. In tier L, sketch two shapes in text (types and signatures, about 20 lines each) and pick the one where state has one owner and callers need to know least.
+- No step-by-step narration.
+
+## Reply
+
+What changed, the proof, and each rule above that changed a decision, with the decision it changed. Open questions last.
