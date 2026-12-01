@@ -1,6 +1,6 @@
 ---
 name: lean-mode
-description: 'Write high-quality code at low token cost: shape first, smallest diff, a scripted slop check, one fresh-context reviewer only when the change is big enough to need it, and proof from a real run. A trimmed version of pstack poteto-mode. Use for /lean-mode or when asked to work in lean mode.'
+description: 'Write high-quality code: shape first, smallest diff, a scripted slop check, one fresh-context reviewer only when the change is big enough to need it, and proof from a real run. A trimmed version of pstack poteto-mode. Use for /lean-mode or when asked to work in lean mode.'
 ---
 
 # Lean mode
