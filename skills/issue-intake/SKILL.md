@@ -80,15 +80,15 @@ Steps (a failure: report, next issue). `h` = `od -An -tx1 -N16 /dev/urandom | tr
 4. `herdr-core run --bg --no-parent --outlive-parent --keep --name <name> --cwd <worktree> --label herdr.space=<reused or sp$(h)> --label herdr.tab=tb$(h) --label <dedup label> -- <login shell> -lic 'exec claude "$1"' issue-intake "<prompt>"`. Errors: stop the batch. `<login shell>` is the account's shell from the user database, never `$SHELL` (a caller such as Claude Code's Bash tool sets it to `/bin/bash`): macOS `dscl . -read ~ UserShell | awk '{print $2}'`, Linux `getent passwd "$USER" | cut -d: -f7`. It loads my shell setup (mise and the rest of PATH): `herdr-core run` passes only the herdr daemon's PATH, and Claude's hooks fail without it.
 5. Not busy within 60 s: `herdr-core read <name>`, report, stop the batch.
 
-Prompt:
+Prompt, with `<brief>` = the issue's description or body rewritten per `~/.agents/skills/rephrase/SKILL.md` and condensed. Keep every requirement, constraint, acceptance criterion, repro step, and file or symbol name; drop background and repetition. Skip rephrase's code reading (the session reads the code), and use only its code block, not its term list. An empty description gives an empty brief.
 
 ```
 <header>
 <url>
 
-<description or body>
+<brief>
 
-1. Describe this issue in simple technical English: what happens now, what should happen, where in the code.
+1. Describe this issue in simple technical English: what happens now, what should happen, where in the code. If the brief leaves something unclear, read the full issue at the URL above.
 2. Check it against current origin/<base> (`git fetch origin <base>` first): still true, partly, or already fixed, with file:line refs.
 3. Should we fix it? Answer fix or don't fix. Don't fix when the change would be over-engineering for what it gains, and why.
 ```
@@ -99,10 +99,10 @@ Prompt:
 Read only: change no code and post nothing to the issue tracker.
 ```
 
-`fix` tail, with `<review step>` = `Run the repo's <review> skill on that commit and amend its fixes. Repeat until a full review passes: no reviewer reports a blocker.` when `review` is set, else `Run the lean-mode skill's "Check the diff" step on that commit and amend its fixes.`:
+`fix` tail, with `<review step>` = `Then run the repo's <review> skill on that commit and amend its fixes. Repeat until a full review passes: no reviewer reports a blocker.` when `review` is set, else nothing (lean-mode's "Check the diff" step is the gate):
 
 ```
-4. Fix verdict: fix it on this branch per the repo's AGENTS.md or CLAUDE.md. Commit, signed per ~/.claude/lessons/git-signing.md. <review step> Don't push or open a PR before it passes. Then push and open a draft PR per ~/.claude/lessons/pull-requests.md: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
+4. Fix verdict: invoke the lean-mode skill and fix it on this branch in lean mode, following the repo's AGENTS.md or CLAUDE.md. Commit, signed per ~/.claude/lessons/git-signing.md. <review step> Don't push or open a PR before the checks pass. Then push and open a draft PR per ~/.claude/lessons/pull-requests.md: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
 5. Don't fix verdict: change nothing, stop.
 Post nothing to the issue tracker. Blocked: ask me here.
 ```
