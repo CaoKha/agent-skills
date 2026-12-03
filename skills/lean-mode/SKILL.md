@@ -13,7 +13,7 @@ State the goal, the smallest change that meets it, and a done check that can pas
 
 | Tier | When | Review |
 | --- | --- | --- |
-| S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` only |
+| S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` + self-check |
 | M | everything else | `slop-check.sh` + one reviewer |
 | L | contested design, concurrency, auth, money, data loss, migration, or two failed fixes | two shape sketches first, then the reviewer in adversary mode |
 
@@ -28,9 +28,10 @@ Apply the items the change touches.
 3. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
 4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters. Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
 5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies.
-6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault.
+6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault. Every shipped line traces to evidence: when evidence refutes a hypothesis, revert what it motivated.
 7. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.
 8. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change.
+9. **Refactors.** Pin current behavior first (characterization test, snapshot, or output diff), then move structure. Migrate every caller and delete the old API in the same change: no shims, no parallel old and new paths. Revert a reshape that doesn't lower reader load.
 
 ## 3. Prove
 
@@ -39,6 +40,7 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 ## 4. Check the diff
 
 - Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
+- Tier S: check your own diff against items 2 to 4 (Shape, Surplus, Hidden bugs) of `<dir>/reviewer.md`. The script can't see those.
 - Tier M and L: start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
