@@ -37,7 +37,7 @@ Apply the items the change touches.
 
 For a bug, in this order: run the repro and see it fail, then edit, then run the same repro and see it pass. No failing run first means no proof. With a verdict whose evidence is `traced`, first write a repro that feeds the traced input, and see it fail.
 
-A repro test that verdict-mode left uncommitted is the regression test: commit it with the fix. Don't commit scripts from `$TMPDIR`.
+Every bug fix ships a regression test in the repo's test layout that fails before the fix and passes after: the repro test verdict-mode left, or a new one built from the repro command. Skip it only when a test would need heavy harness setup or production-only state, and say why in the reply. Don't commit scripts from `$TMPDIR`.
 
 Run the real thing: the command, the flow, the stored value. "It compiles" and "tests pass" are not proof of the feature. Show trimmed output (tail, grep, counts), never whole logs.
 
@@ -58,6 +58,8 @@ Don't commit until every line holds:
 - `slop-check.sh` is clean, or each remaining finding has a one-line reason.
 - The tier's review ran: S self-check, M or L reviewer, or review-mode next.
 - The diff holds nothing the goal didn't need: no debug output, unrelated edits, or new files you didn't mean to add.
+
+Then commit the change and its test, unless the caller said not to.
 
 ## Token rules
 
