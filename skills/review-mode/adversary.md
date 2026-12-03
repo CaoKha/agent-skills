@@ -11,7 +11,7 @@ Hunt in this order:
 
 Prove each finding with a run against the real code: a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, probe the current tree or run a small prototype. Keep repros under `review-repro/` in your worktree.
 
-Leave out anything you did not run: style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
+A finding without a command you ran and its output is not a finding. Leave out anything you did not run: style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
 If your brief says `comments: yes`, also list comments the scope adds or changes that are not a license header, public API doc, behavior forced by code we can't change, an issue or RFC link, or `prettier-ignore`. For one that explains our own surprising code, name the symbol and the rename or extract that makes it unnecessary. Flag lint and type suppressions whose rule guards correctness. These need no run.
 

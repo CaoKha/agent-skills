@@ -5,22 +5,22 @@ description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fres
 
 # Review mode
 
-Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix. `<dir>` is the folder that holds this file.
+Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree. `<dir>` is the folder that holds this file. Do sections 1 to 4 in order.
 
 ## 1. Frame
 
-- **Scope.** What the user names. Otherwise the branch diff from its merge base with the default branch, through the working tree and untracked files.
+- **Scope.** What the caller names. Otherwise the branch diff from its merge base with the default branch, through the working tree and untracked files. A branch with no PR takes the PR path's rules except `stack.sh`: its head SHA is `HEAD`, and its intent comes from the verdict block or the commits.
 - **PR or stack.** Run `<dir>/scripts/stack.sh <top-pr>`. It fetches every head and prints the stack bottom-up, one PR per row with its parent and head SHAs. A single PR is a stack of one. Each PR is its own scope: `git diff <parent-sha>...<head-sha>`, with its own intent from its own description. Review in the PR's own tree (`adversary-tree.sh <path> <head-sha>`), never on the user's checkout.
 - **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it. Ask only when you can't infer it.
 - **Safety facts.** Most risky-looking changes are safe because of one or two facts ("this only drops entries that are already dead"). Name them. If they hold, most risks clear at once.
-- With a verdict-mode block in context, take the intent from its `want` and `done`, the first safety fact from its `safety`, and the tier floor from its `tier`.
+- With a verdict-mode block in context, take the intent from its `want` and `done`, the first safety fact from its `safety`, and the tier from its `tier` as is. Otherwise use the table below.
 - **Tier.** Per PR in a stack.
 
 | Tier | When | Adversaries |
 | --- | --- | --- |
-| S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write the change; else one fresh agent |
+| S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write or edit the change in this session; else one fresh agent |
 | M | everything else | one fresh agent |
-| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, or the user asks for multi-model | two or three fresh agents, each on a different model family |
+| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or the user asks for multi-model | two or three fresh agents, each on a different model family |
 
 ## 2. Break
 
@@ -31,13 +31,14 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 ## 3. Verify
 
+- Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run.
 - Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
 - Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
 - Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
 
 ### Rerun after fixes
 
-Don't start over. Rerun each earlier finding's command: it must pass now. Then review only the fix commits' diff, yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary).
+Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary).
 
 ### Stacks
 
@@ -69,7 +70,7 @@ When asked to triage PR or bot comments, judge each against the current tip, not
 
 ## Reply
 
-No preamble. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+No preamble. First line `reviewed: <HEAD SHA>`. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
 
 - **Intent.** The restatement.
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
@@ -78,3 +79,5 @@ No preamble. For a stack, open with a table bottom-up: PR, head SHA, verdict, fi
 - **Comments.** Deletion count and `MUST KILL` flags, one line each.
 - **Dropped.** Per adversary, the count and why.
 - **Before you merge.** The cheapest test or repro that catches the worst finding, with its path.
+
+Last line, exactly one of: `result: clean` (no verified findings and no comment flags) or `result: <n> findings, <m> comment flags`. Callers stop or loop on it.

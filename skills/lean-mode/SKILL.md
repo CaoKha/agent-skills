@@ -9,13 +9,13 @@ Spend tokens on the three things that buy quality: design before code, a check y
 
 ## 1. Frame (first reply)
 
-State the goal, the smallest change that meets it, and a done check that can pass or fail. Then pick the lowest tier that fits. With a verdict-mode block in context, take these from its `want`, `plan`, `done`, and `tier` instead of deriving them again, and use its repro as the failing-before proof.
+Print three lines before you edit anything: `goal:`, `change:` (the smallest change that meets it), and `done:` (a check that can pass or fail). Then `tier:`, the lowest that fits. With a verdict-mode block in context, take them from it instead of deriving them again (goal = `want`, change = `plan`, done = `done`, tier = `tier`), and use its repro as the failing-before proof.
 
 | Tier | When | Review |
 | --- | --- | --- |
 | S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` + self-check |
 | M | everything else | `slop-check.sh` + one reviewer |
-| L | contested design, concurrency, auth, money, data loss, migration, or two failed fixes | two shape sketches first, then the reviewer in adversary mode |
+| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or two failed fixes | two shape sketches first, then the reviewer in adversary mode |
 
 Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes that share one premise fail (write the premise down and test it directly before a third fix).
 
@@ -35,7 +35,11 @@ Apply the items the change touches.
 
 ## 3. Prove
 
-Run the real thing: the command, the flow, the stored value. "It compiles" and "tests pass" are not proof of the feature. For a bug, show the repro failing before the fix and passing after. Show trimmed output (tail, grep, counts), never whole logs.
+For a bug, in this order: run the repro and see it fail, then edit, then run the same repro and see it pass. No failing run first means no proof. With a verdict whose evidence is `traced`, first write a repro that feeds the traced input, and see it fail.
+
+A repro test that verdict-mode left uncommitted is the regression test: commit it with the fix. Don't commit scripts from `$TMPDIR`.
+
+Run the real thing: the command, the flow, the stored value. "It compiles" and "tests pass" are not proof of the feature. Show trimmed output (tail, grep, counts), never whole logs.
 
 ## 4. Check the diff
 
@@ -45,11 +49,21 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 - Tier M and L: start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
+## Before you commit
+
+Don't commit until every line holds:
+
+- `done` passes, and its output is in your reply.
+- The repo's test, lint, and typecheck commands pass (from AGENTS.md, CLAUDE.md, or the package scripts). A failure that also happens on the base is named, not hidden.
+- `slop-check.sh` is clean, or each remaining finding has a one-line reason.
+- The tier's review ran: S self-check, M or L reviewer, or review-mode next.
+- The diff holds nothing the goal didn't need: no debug output, unrelated edits, or new files you didn't mean to add.
+
 ## Token rules
 
 - Write the code yourself. A delegate re-reads everything you already read. Delegate only bulk reading whose conclusion is all you need (a wide search, a long log).
 - Read narrowly: search, then read the ranges you need. Don't re-read a file you just edited.
-- No parallel prototypes or model panels unless the user asks. In tier L, sketch two shapes in text (types and signatures, about 20 lines each) and pick the one where state has one owner and callers need to know least.
+- One experiment at a time is fine when running it settles a choice. No parallel prototypes or model panels unless the user asks. In tier L, sketch two shapes in text (types and signatures, about 20 lines each) and pick the one where state has one owner and callers need to know least.
 - No step-by-step narration.
 
 ## Reply

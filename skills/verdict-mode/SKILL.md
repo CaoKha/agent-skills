@@ -5,58 +5,88 @@ description: 'Decide whether an issue should be fixed, with evidence: restate it
 
 # Verdict mode
 
-Decide whether an issue earns a change, and if so, which change. Read only: edit no tracked file and post nothing. "Don't fix" is a real answer: give it when it is true.
+Decide whether an issue earns a change, and if so, which change. `<base>` is the branch the caller names, else the repo's default branch.
 
-## 1. Restate
+## Hard rules
 
-From the issue (rephrased if it came through rephrase) and its URL: what happens now, what should happen, and where in the code (`file:line`). Name the type: bug, perf, feature, refactor, docs, or chore. Mark each claim as fact (you saw it in code, output, or the issue's evidence) or hypothesis.
+- Read only: edit no tracked file, commit nothing, post nothing. Repro files are the one exception (step 3).
+- Every `file:line` you cite is one you opened in this session.
+- Every claim is a fact (seen in code, output, or the issue's own evidence) or marked `hypothesis`.
+- "Don't fix" is a real answer. Give it when it is true.
+- No subagents: the verdict needs the context you build, and a fix after it reuses it.
+- A `<placeholder>` in the issue statement is a missing fact. Find it in code or output, or name it in `reason` when it blocks the verdict. Never guess it.
 
-## 2. Check the base
+## Steps
 
-Run `git fetch origin <base>` and judge against `origin/<base>`, not the issue's description of it.
+Do them in order. Don't skip one.
 
-- Still true, partly true, or already fixed, each with `file:line`.
-- Look for a fix in flight: `gh pr list --search "<ID or key terms>" --state all`, `git log origin/<base> --grep "<ID>"`, `git log -S "<symbol>"` on the touched code. An open PR or a merged commit that addresses the symptom owns the fix: verdict `in progress` or `already fixed`, with the link. Never plan a competing change.
-- A long-closed issue with the same symptom is a regression lead, not a duplicate: check what changed since.
+1. **Restate.** Write what happens now, what should happen, and where in the code (`file:line`). Name the type: `bug`, `perf`, `feature`, `refactor`, `docs`, or `chore`.
+2. **Check the base.** Run `git fetch origin <base>`. Judge against `origin/<base>`, not against the issue's description of it. Then look for a fix already made or in flight, and run all three:
+   - `gh pr list --search "<issue ID or 2-3 key terms>" --state all --limit 10`
+   - `git log origin/<base> --oneline --grep "<issue ID>"`
+   - `git log origin/<base> --oneline -S "<main symbol>" -- <touched paths>`, where the main symbol is the function or type whose behavior the issue is about
+   A long-closed issue with the same symptom is a regression lead, not a duplicate: check what changed since it closed.
+3. **Evidence.**
+   - `bug` or `perf`: reproduce at `origin/<base>` with the cheapest check that runs the real code: a failing test, a script, a command, or a measured number. Run it twice when the issue says intermittent. A one-line command is fine. A test goes where the repo keeps tests, uncommitted. A longer script goes in `$TMPDIR`. Then trace to the root cause: the first place the code makes a wrong decision, not the place the symptom shows.
+   - `feature`, `refactor`, `docs`, `chore`: find what exists today that the request touches, and any capability that already covers it. Evidence is `traced` when you found that code (`file:line`), else `unconfirmed`.
+   - Set the evidence level: `reproduced` (you ran it and saw the failure), `traced` (cause pinned to `file:line` with the input that reaches it), `not reproduced` (your repro of the issue's steps ran and passed), or `unconfirmed` (you could neither run nor trace it).
+4. **Decide.** Walk this table top to bottom. The first row that matches is the verdict.
 
-## 3. Evidence
+| # | If | Verdict |
+| --- | --- | --- |
+| 1 | A merged commit or PR on `origin/<base>` already fixes it | `already fixed` + link |
+| 2 | An open PR addresses it | `in progress` + link. Never plan a competing change |
+| 3 | A `feature`, `refactor`, `docs`, or `chore` request that `origin/<base>` already satisfies | `already fixed`, link = the `file:line` that satisfies it |
+| 4 | Evidence `not reproduced` (bug, perf) or `unconfirmed` (any type) | `needs info` + the one question that settles it (steps, version, data, the code it means) |
+| 5 | The statement allows two different behaviors, including a "confirm" line from rephrase, and the code doesn't settle which | `needs info` + the question |
+| 6 | Intended behavior (only with evidence: a doc, a test that asserts the current behavior, or a commit or PR message that chose it; without it, the issue's expectation stands), cost or risk out of proportion to the gain, over-engineering for the case, or the cause is in code we don't own | `don't fix` + the reason |
+| 7 | Otherwise | `fix` |
 
-- **Bug or perf.** Reproduce at `origin/<base>` with the cheapest check that runs the real code: a failing test, a script, a command, a measured number. Run it twice when the issue says intermittent. A test goes where the repo keeps tests, uncommitted; a script goes in `$TMPDIR`. Then trace to the root cause: the first place the code makes a wrong decision, not where the symptom shows.
-- **Feature or refactor.** Find what exists today that the request touches, and any capability that already covers it.
-- Evidence levels: `reproduced` (ran it, saw the failure), `traced` (cause pinned to `file:line` with the input that reaches it), `unconfirmed`. A bug needs `reproduced` or `traced` for a `fix` verdict. Otherwise `needs info`, with the one question that would settle it.
-
-## 4. Decide
-
-- `fix`: the problem is real at the base, nothing in flight covers it, and the gain is worth the change.
-- `don't fix`: intended behavior, cost or risk out of proportion to the gain, over-engineering for the case, or it belongs to code we don't own. Give the reason in one or two sentences.
-- `already fixed`, `in progress`: with the commit or PR link.
-- `needs info`: the exact question, and who can answer it.
-
-## 5. Recommend (fix only)
-
-The smallest change at the root cause, not at the symptom. Name the data shape when logic is involved, and what to delete. If two shapes are both plausible, give each in two lines and pick the one where state has one owner and callers need to know least. Size it with lean-mode's tiers: S (≤ ~50 lines, ≤ 2 files, no new state, type, or API), L (concurrency, auth, money, data loss, migration, contested design), else M. Name the one fact the change will be safe because of.
+5. **Recommend** (`fix` only).
+   - The smallest change at the root cause, not at the symptom. Name the data shape when logic is involved, and what to delete.
+   - If two shapes are plausible, write each in two lines and pick the one where state has one owner and callers need to know least.
+   - Tier: `L` if it touches concurrency, retries, auth, money, data loss, a migration, a wire format or public API, or a contested design. Else `S` if it is ≤ ~50 changed lines in ≤ 2 files with no new state, type, or public API. Else `M`.
+   - Name the one fact the change will be safe because of.
 
 ## Token rules
 
 - Search, then read ranges. Stop reading once the verdict is settled.
 - Paste only the lines of output that show the failure.
-- No subagents: the verdict needs the context you build, and the fix reuses it.
+
+## Before you reply
+
+Check each line. Fix the block if any check fails.
+
+- Every field the verdict requires is filled (table below). No `<…>` left.
+- `fix` for a `bug` or `perf` has evidence `reproduced` or `traced`.
+- `done` can pass or fail. "Works correctly" can't.
+- `plan` changes code at `cause`, not only where the symptom shows.
 
 ## Reply
 
-The verdict block, then at most five lines of reasoning a reviewer would need.
+The verdict block, then at most five lines of reasoning a reviewer would need. Nothing else.
 
 ```
 verdict: fix | don't fix | already fixed | in progress | needs info
 type: bug | perf | feature | refactor | docs | chore
 now: <current behavior, file:line>
 want: <expected behavior>
-evidence: reproduced | traced | unconfirmed: <command and the failing line, or the trace>
-cause: <first wrong decision, file:line>            (bug, perf)
-plan: <smallest change; data shape; what to delete>  (fix)
-done: <a check that can pass or fail, usually the repro passing>  (fix)
-tier: S | M | L                                      (fix)
-safety: <the one fact the change is safe because of> (fix)
-link: <PR or commit>                                 (already fixed, in progress)
-reason: <why>                                        (don't fix, needs info)
+evidence: reproduced | traced | not reproduced | unconfirmed: <command and the failing output line, or the trace>
+cause: <first wrong decision, file:line>
+plan: <smallest change; data shape; what to delete>
+done: <a check that can pass or fail, usually the repro passing>
+tier: S | M | L
+safety: <the one fact the change is safe because of>
+link: <PR or commit URL, the file:line that already satisfies it, or none found>
+reason: <why, in one or two sentences>
 ```
+
+| Field | Required for |
+| --- | --- |
+| verdict, type, now, want, evidence | every verdict |
+| cause | `bug`, `perf` |
+| plan, done, tier, safety | `fix` |
+| link | `already fixed`, `in progress` |
+| reason | `don't fix`, `needs info`, `already fixed` |
+
+Leave out fields the verdict doesn't require.
