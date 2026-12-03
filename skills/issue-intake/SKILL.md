@@ -1,6 +1,6 @@
 ---
 name: issue-intake
-description: Pick up my Linear or GitHub issues that have no PR. For each, create a <prefix>-<slug> worktree, open a coding-agent session via herdr-core, get a fix / don't fix verdict, and on fix let it fix, pass the review gate, then open a draft PR. Use on "issue intake", "pick up my issues". Safe to rerun.
+description: Pick up my Linear or GitHub issues that have no PR. For each, create a <prefix>-<slug> worktree, open a coding-agent session via herdr-core, get a fix / don't fix verdict, and on fix let it fix in lean-mode, review it with review-mode, then open a draft PR. Use on "issue intake", "pick up my issues". Safe to rerun.
 ---
 
 Never delete or close anything. Use `herdr-core`, never the `herdr` CLI.
@@ -17,12 +17,12 @@ From the arguments as `key=value`, else the default. Ask once, all together, for
 | `status` | Linear: `In Progress`. GitHub: none, or a label that marks the issue as started |
 | `assignee` | `me` (GitHub: `@me`) |
 | `verdict-only` | none: comma-separated labels that make an issue `verdict only` |
-| `review` | the repo's review skill, if it names one in AGENTS.md or CLAUDE.md; else none |
+| `review` | `review-mode`. Another skill name to use that instead, `none` for lean-mode's own gate only |
 | `max` | `5` new sessions per run |
 | `agent` | the CLI of the coding agent running this skill (`claude`, `pi`, `codex`, …) |
 | `model` | none: the agent's own default. Else passed as `--model <model>` |
 
-Examples: `/issue-intake team=Platform repo=acme/app verdict-only=needs-human review=code-review`, `/issue-intake repo=owner/name status=in-progress`.
+Examples: `/issue-intake team=Platform repo=acme/app verdict-only=needs-human review=none`, `/issue-intake repo=owner/name status=in-progress`.
 
 GitHub Issues has no workflow state, so `status` there is a label filter on open issues.
 
@@ -101,10 +101,10 @@ Prompt, with `<brief>` = the issue's description or body rewritten with the reph
 Read only: change no code and post nothing to the issue tracker.
 ```
 
-`fix` tail, with `<review step>` = `Then run the repo's <review> skill on that commit and amend its fixes. Repeat until a full review passes: no reviewer reports a blocker.` when `review` is set, else nothing (lean-mode's "Check the diff" step is the gate):
+`fix` tail. Unless `review` is `none`, `<lean note>` = `Skip lean-mode's reviewer step; the review below replaces it. Keep its slop check.` and `<review step>` = `Then invoke the <review> skill on this branch against origin/<base>. Fix every verified finding and accepted comment flag, amend, and run it again. Stop after a run with no verified finding or blocker, or after 3 runs, and list the findings still open in the PR body.` With `review=none`, both are empty and lean-mode's "Check the diff" step is the gate.
 
 ```
-4. Fix verdict: invoke the lean-mode skill and fix it on this branch in lean mode, following the repo's AGENTS.md or CLAUDE.md. Commit. <review step> Don't push or open a PR before the checks pass. Then push and open a draft PR: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
+4. Fix verdict: invoke the lean-mode skill and fix it on this branch in lean mode, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit. <review step> Don't push before the checks and the review are done. Then push and open a draft PR: simple technical English, `<closes>`. Don't watch CI: stop once the PR is open.
 5. Don't fix verdict: change nothing, stop.
 Post nothing to the issue tracker. Blocked: ask me here.
 ```
