@@ -13,6 +13,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 - **PR or stack.** Run `<dir>/scripts/stack.sh <top-pr>`. It fetches every head and prints the stack bottom-up, one PR per row with its parent and head SHAs. A single PR is a stack of one. Each PR is its own scope: `git diff <parent-sha>...<head-sha>`, with its own intent from its own description. Review in the PR's own tree (`adversary-tree.sh <path> <head-sha>`), never on the user's checkout.
 - **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it. Ask only when you can't infer it.
 - **Safety facts.** Most risky-looking changes are safe because of one or two facts ("this only drops entries that are already dead"). Name them. If they hold, most risks clear at once.
+- With a verdict-mode block in context, take the intent from its `want` and `done`, the first safety fact from its `safety`, and the tier floor from its `tier`.
 - **Tier.** Per PR in a stack.
 
 | Tier | When | Adversaries |
@@ -33,6 +34,10 @@ Adversaries try to break the change. A finding survives only when a run proves i
 - Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
 - Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
 - Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
+
+### Rerun after fixes
+
+Don't start over. Rerun each earlier finding's command: it must pass now. Then review only the fix commits' diff, yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary).
 
 ### Stacks
 
