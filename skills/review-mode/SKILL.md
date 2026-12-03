@@ -1,0 +1,75 @@
+---
+name: review-mode
+description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only findings proven by a run survive, the one fact each change is safe because of gets proven or marked unproven, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
+---
+
+# Review mode
+
+Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix. `<dir>` is the folder that holds this file.
+
+## 1. Frame
+
+- **Scope.** What the user names. Otherwise the branch diff from its merge base with the default branch, through the working tree and untracked files.
+- **PR or stack.** Run `<dir>/scripts/stack.sh <top-pr>`. It fetches every head and prints the stack bottom-up, one PR per row with its parent and head SHAs. A single PR is a stack of one. Each PR is its own scope: `git diff <parent-sha>...<head-sha>`, with its own intent from its own description. Review in the PR's own tree (`adversary-tree.sh <path> <head-sha>`), never on the user's checkout.
+- **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it. Ask only when you can't infer it.
+- **Safety facts.** Most risky-looking changes are safe because of one or two facts ("this only drops entries that are already dead"). Name them. If they hold, most risks clear at once.
+- **Tier.** Per PR in a stack.
+
+| Tier | When | Adversaries |
+| --- | --- | --- |
+| S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write the change; else one fresh agent |
+| M | everything else | one fresh agent |
+| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, or the user asks for multi-model | two or three fresh agents, each on a different model family |
+
+## 2. Break
+
+- Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
+- Spawn all adversaries in one message, in the background, on your agent's subagent tool. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. With no other family available, run one and say so.
+- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
+- Tier S without a subagent: follow `adversary.md` yourself.
+
+## 3. Verify
+
+- Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
+- Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
+- Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
+
+### Stacks
+
+- Each PR must hold on its own, because it can land without the ones above it. A break in one PR that a later PR fixes is still a finding on the lower PR.
+- Attribute each finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
+- Run the project's build and tests at each head that lacks green CI (`gh pr checks <n>`). A red head is a finding on that PR.
+- Once, against the top of the stack: look for breakage that only the combination causes, such as two PRs that each change one side of a contract.
+- Verdict per PR: `FAIL` with any verified finding, `PASS+NOTES` with only comment flags or an `unproven` safety fact, else `PASS`. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
+
+## 4. Comments
+
+Unless an adversary got `comments: yes`, audit the comments the scope adds or changes. Keep only: license headers, public API doc comments, behavior forced by code we can't change (vendor, platform, protocol), issue or RFC links for a constraint code can't express, and `prettier-ignore`. Flag everything else.
+
+- A comment explaining our own surprising code: flag the symbol `MUST KILL` with the rename, extract, or type that makes the comment unnecessary.
+- `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `nolint`: look up the rule. If it guards correctness or safety, flag `MUST KILL`. Style-only rules pass.
+- `IMPORTANT`, `do not remove`, `fine for now`, long justifications: trace the claim in code. Unproven today means flag it, and offer a type, test, or lint that enforces the claim instead.
+
+## 5. Others' review comments
+
+When asked to triage PR or bot comments, judge each against the current tip, not the commit it was written on: `fix` (correctness, security, privacy, data, auth, billing, migration, race, or shipped behavior, confirmed now), `dismiss` (already fixed at tip, restates an intended change, or noise; give the reason), or `ask` (novel, severe, or ambiguous). When in doubt, ask.
+
+## Token rules
+
+- Read the diff first, then only the code it touches or calls. Search, then read ranges.
+- Pointers over content: refs and paths in briefs, never pasted code.
+- Trim every pasted output to the lines that show the failure.
+- No style, naming, or formatting findings.
+- Remove the adversary worktrees at the end (`git worktree remove --force <path>`).
+
+## Reply
+
+No preamble. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+
+- **Intent.** The restatement.
+- **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
+- **Safety facts.** Each with its proof level (1 said, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran real code, 5 reproduced in the running app) and the proof, or `unproven`.
+- **Cleared.** Risks checked and ruled out, one line each.
+- **Comments.** Deletion count and `MUST KILL` flags, one line each.
+- **Dropped.** Per adversary, the count and why.
+- **Before you merge.** The cheapest test or repro that catches the worst finding, with its path.
