@@ -109,7 +109,7 @@ Work through these steps in order. Don't skip or merge steps. Edit no file befor
 Review step:
 
 ```
-4. Invoke the <review> skill on this branch: scope `origin/<base>...HEAD`, intent from the verdict block (there is no PR yet). Read its last line. `result: clean`: go to step 5. Otherwise, for each verified finding and comment flag, fix it, or reject it with a one-line reason when it also happens on origin/<base> or is outside the issue. Commit the fixes as a new commit and invoke the review again: it reruns against its earlier `reviewed:` SHA. Stop at `result: clean` or after 3 runs; the first review is run 1. List rejected and still-open items in the PR body; don't keep fixing.
+4. Invoke the <review> skill on this branch: scope `origin/<base>...HEAD`, intent from the verdict block (there is no PR yet). Read its last line. `result: clean`: go to step 5. Otherwise, for each verified finding and comment flag, fix it, or reject it with a one-line reason when it also happens on origin/<base> or is outside the issue. Commit the fixes as a new commit and invoke the review again: it reruns against its earlier `reviewed:` SHA. Stop at `result: clean` or after 3 runs; the first review is run 1. List rejected items, still-open items, and the review's Questions in the PR body; don't keep fixing.
 ```
 
 Fix tail:
@@ -119,7 +119,7 @@ Fix tail:
    If it is `fix`: invoke the lean-mode skill with the verdict block as its frame and fix it on this branch, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: `<scope>` is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), `<subject>` is the change in under 60 characters, imperative.
 <review step>
 5. Run the repo's checks (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts). All must pass before you push. A check that also fails on origin/<base> is not yours: name it in the PR body.
-6. Push and open a draft PR. Title `<prefix>(<scope>): <subject>`. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the verdict's now, want, and cause), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Review` (runs, findings fixed, findings still open), then `<closes>`. Don't watch CI: stop once the PR is open.
+6. Push and open a draft PR. Title `<prefix>(<scope>): <subject>`. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the verdict's now, want, and cause), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Review` (runs, findings fixed, findings still open, questions for the reviewer), then `<closes>`. Don't watch CI: stop once the PR is open.
 
 Post nothing to the issue tracker. When a skill says to ask (rephrase, verdict `needs info`, or you are blocked): print the question as your last message and stop working. I answer in this terminal; issue-intake reports the session as blocked until then.
 ```

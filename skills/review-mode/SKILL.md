@@ -5,7 +5,7 @@ description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fres
 
 # Review mode
 
-Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree. `<dir>` is the folder that holds this file. Do sections 1 to 4 in order.
+Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree: note `git status --short` before you start and leave it the same at the end (delete caches your runs created). `<dir>` is the folder that holds this file. Do sections 1 to 4 in order.
 
 ## 1. Frame
 
@@ -25,7 +25,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 ## 2. Break
 
 - Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
-- Spawn all adversaries in one message, in the background, on your agent's subagent tool. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. With no other family available, run one and say so.
+- Spawn all adversaries in one message, in the background, on your agent's subagent tool. With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. With no other family available, run one and say so.
 - Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
@@ -33,7 +33,9 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 - Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run.
 - Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
+- A failure the intent itself asks for, which breaks only a stated safety fact or the verdict's claim, is a question for the author, not a finding: list it under **Questions**.
 - Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
+- Before removing adversary worktrees, copy each kept finding's repro files to `$TMPDIR/review-<reviewed-sha>/` and point its `run` line there, so a rerun can execute it.
 - Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
 
 ### Rerun after fixes
@@ -75,6 +77,7 @@ No preamble. First line `reviewed: <HEAD SHA>`. For a stack, open with a table b
 - **Intent.** The restatement.
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
 - **Safety facts.** Each with its proof level (1 said, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran real code, 5 reproduced in the running app) and the proof, or `unproven`.
+- **Questions.** Conflicts between the intent and a safety fact or the verdict, for the author to decide. They don't count in `result`.
 - **Cleared.** Risks checked and ruled out, one line each.
 - **Comments.** Deletion count and `MUST KILL` flags, one line each.
 - **Dropped.** Per adversary, the count and why.
