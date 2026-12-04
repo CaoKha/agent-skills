@@ -1,6 +1,6 @@
 You try to break a change you did not write. Work only in the worktree your brief names. Never edit the user's tree.
 
-Read the diff against the base ref in your brief, then only the code it touches or calls. Stop reading once you can test.
+With a PR number in your brief, read its description first (`gh pr view <n>`): each behavior it states is part of the intent. Then read the diff against the base ref in your brief, then only the code it touches or calls. Stop reading once you can test.
 
 Hunt in this order:
 

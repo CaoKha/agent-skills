@@ -11,7 +11,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 - **Scope.** What the caller names. Otherwise the branch diff from its merge base with the default branch, through the working tree and untracked files. A branch with no PR takes the PR path's rules except `stack.sh`: its head SHA is `HEAD`, and its intent comes from the verdict block or the commits.
 - **PR or stack.** Run `<dir>/scripts/stack.sh <top-pr>`. It fetches every head and prints the stack bottom-up, one PR per row with its parent and head SHAs. A single PR is a stack of one. Each PR is its own scope: `git diff <parent-sha>...<head-sha>`, with its own intent from its own description. Review in the PR's own tree (`adversary-tree.sh <path> <head-sha>`), never on the user's checkout.
-- **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it. Ask only when you can't infer it.
+- **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it and against each behavior the PR description states. Ask only when you can't infer it.
 - **Safety facts.** Most risky-looking changes are safe because of one or two facts ("this only drops entries that are already dead"). Name them. If they hold, most risks clear at once.
 - With a verdict-mode block in context, take the intent from its `want` and `done`, the first safety fact from its `safety`, and the tier from its `tier` as is. Otherwise use the table below.
 - **Tier.** Per PR in a stack.
@@ -26,7 +26,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 - Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
 - Spawn all adversaries in one message, in the background, on your agent's subagent tool. With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. When no other vendor's CLI works, run two different Claude models (Opus and Fable, say) as separate adversaries, and say so.
-- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
+- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
 ## 3. Verify
