@@ -38,7 +38,7 @@ Do them in order. Don't skip one.
 | 2 | An open PR addresses it | `in progress` + link. Never plan a competing change |
 | 3 | A `feature`, `refactor`, `docs`, or `chore` request that `origin/<base>` already satisfies | `already fixed`, link = the `file:line` that satisfies it |
 | 4 | Evidence `not reproduced` (bug, perf) or `unconfirmed` (any type) | `needs info` + the one question that settles it (steps, version, data, the code it means) |
-| 5 | The statement allows two different behaviors, including a "confirm" line from rephrase, and the code doesn't settle which | `needs info` + the question |
+| 5 | The issue's own text doesn't say which of two behaviors it wants, and the code doesn't settle it | `needs info` + the question. A behavior the issue's text states is the expectation; a confirm line that rephrase added doesn't override it |
 | 6 | Intended behavior (only with evidence: a doc, a test that asserts the current behavior, or a commit or PR message that chose it; without it, the issue's expectation stands), cost or risk out of proportion to the gain, over-engineering for the case, or the cause is in code we don't own | `don't fix` + the reason |
 | 7 | Otherwise | `fix` |
 
@@ -64,7 +64,7 @@ Check each line. Fix the block if any check fails.
 
 ## Reply
 
-The verdict block, then at most five lines of reasoning a reviewer would need. Nothing else.
+The verdict block, then at most five lines of reasoning a reviewer would need. Nothing else in this reply. If a caller's prompt has a next step, go on to it in the same turn.
 
 ```
 verdict: fix | don't fix | already fixed | in progress | needs info

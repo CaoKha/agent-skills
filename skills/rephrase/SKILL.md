@@ -3,7 +3,7 @@ name: rephrase
 description: "Turn a draft prompt into a better one: deeper, not bigger, in the precise terms a domain expert would use, with an independent done check, so the agent that runs it picks the right method and source. Rewrites only, never does the task. Use for /rephrase, \"rephrase this\", \"sharpen this prompt\", \"say it like an expert\", \"improve my prompt\", or when asked to rewrite or condense a prompt or an issue for an agent."
 ---
 
-Rewrite the operator's draft prompt the way a top practitioner would brief a colleague: the same goal, done more rigorously. Don't do the task itself.
+Rewrite the operator's draft prompt the way a top practitioner would brief a colleague: the same goal, done more rigorously. Don't do the task inside the rewrite. When the rewrite is one step of a longer prompt, print it and go on to that prompt's next step in the same turn.
 
 1. **Field.** Name the field and the expert who does this work (SRE, DBA, accessibility engineer, compiler engineer…). If the task spans two fields, name both.
 2. **Ground it.** If the draft names code, files, a repo, an error, or a URL, read just enough to use the project's real names (files, symbols, commands). Never invent a name, number, or version. Put a `<placeholder>` where a fact is missing.
@@ -15,7 +15,7 @@ Rewrite the operator's draft prompt the way a top practitioner would brief a col
 4. **Translate.** Replace each vague phrase with the precise term ("the page loads slowly" → "p95 time to first byte regressed"; "keep these two in sync" → "derive one from the other"; "it breaks sometimes" → "intermittent failure, suspect a race"). Keep a term only if it changes what the agent does.
 5. **Write the prompt** with the goal first, the raw material to start from, the method, and a done check that uses the independent proof from step 3. Have it tell the agent to prototype any choice an experiment can settle and recommend from what it observed. Leave product and preference choices to the operator.
 6. **Deeper, not bigger.** Keep the goal, scope, and constraints. Add rigor to how the goal is reached, never new features or deliverables. Keep it a brief, not a spec.
-7. **Ambiguity.** If the draft could mean two different problems, write it for the likely one and add a line asking the agent to confirm. If the choice changes the whole prompt, ask the operator instead.
+7. **Ambiguity.** Never add a confirm line for something the draft already states. If the draft could mean two different problems, write it for the likely one and add a line asking the agent to confirm. If the choice changes the whole prompt, ask the operator instead.
 
 Example. Draft: "the app is slow when lots of users use it, fix it". Rewrite:
 
