@@ -25,7 +25,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 ## 2. Break
 
 - Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
-- Spawn all adversaries in one message, in the background, on your agent's subagent tool. With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. With no other family available, run one and say so.
+- Spawn all adversaries in one message, in the background, on your agent's subagent tool. With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. When no other vendor's CLI works, run two different Claude models (Opus and Fable, say) as separate adversaries, and say so.
 - Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
@@ -33,7 +33,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 - Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run.
 - Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
-- A failure the intent itself asks for, which breaks only a stated safety fact or the verdict's claim, is a question for the author, not a finding: list it under **Questions**.
+- These are questions for the author, not findings: list them under **Questions**. A failure the intent itself asks for that breaks only a stated safety fact or the verdict's claim. A result on an input the intent says nothing about (future-dated data when the intent covers past data, say).
 - Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
 - Before removing adversary worktrees, copy each kept finding's repro files to `$TMPDIR/review-<reviewed-sha>/` and point its `run` line there, so a rerun can execute it.
 - Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
@@ -48,7 +48,7 @@ Rerun mode applies when your earlier reply in this session has a `reviewed:` lin
 - Attribute each finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
 - Run the project's build and tests at each head that lacks green CI (`gh pr checks <n>`). A red head is a finding on that PR.
 - Once, against the top of the stack: look for breakage that only the combination causes, such as two PRs that each change one side of a contract.
-- Verdict per PR: `FAIL` with any verified finding, `PASS+NOTES` with only comment flags or an `unproven` safety fact, else `PASS`. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
+- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only comment flags, questions, or an `unproven` safety fact. Else `PASS`. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
 
 ## 4. Comments
 
@@ -72,7 +72,7 @@ When asked to triage PR or bot comments, judge each against the current tip, not
 
 ## Reply
 
-No preamble. First line `reviewed: <HEAD SHA>`. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
 
 - **Intent.** The restatement.
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
