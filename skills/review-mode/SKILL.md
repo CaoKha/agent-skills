@@ -20,19 +20,25 @@ Adversaries try to break the change. A finding survives only when a run proves i
 | --- | --- | --- |
 | S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write or edit the change in this session; else one fresh agent |
 | M | everything else | one fresh agent |
-| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or the user asks for multi-model | two or three fresh agents, each on a different model family |
+| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or the user asks for multi-model | three fresh agents, models picked in section 2 |
 
 ## 2. Break
 
 - Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
-- Spawn all adversaries in one message, in the background, on your agent's subagent tool.
-- Inside pi (the `subagent` tool is present), spawn each adversary as `agent: adversary` and pass `model` explicitly, never a bare `agent: adversary`:
-  - first: `model: opencode-go/gpt-6-luna:max`
-  - second: `model: opencode-go/gemini-4-argon:high` (this model has no `xhigh` or `max` level)
-  - a third, at tier L: `model: opencode-go/grok-4.7:xhigh` or another family from the same registry.
-- Tier M and tier S take the first model only.
-- Do not shell out to another vendor's CLI while the `subagent` tool is present.
-- With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. When no other vendor's CLI works, run each adversary with that CLI's default model and say so.
+- Find the agents: `command -v claude codex pi`. Yours is the one running this skill.
+- Pick the models, one adversary each, yours first:
+  - All three installed: each agent's default model.
+  - Two installed: each one's default model, then the next model of your family list.
+  - Only yours: your family list.
+- Tier S and M take the first model only. Tier L takes three.
+- Family lists, in order:
+  - Claude Code: `opus`, `sonnet`, `haiku`.
+  - Codex: `gpt-6.2-sol` at reasoning effort `xhigh`, `high`, `medium`.
+  - pi: `opencode-go/deepseek-v4.1-flash`, `opencode-go/gpt-6-luna:xhigh`, `opencode-go/gpt-6-luna:max`.
+- Spawn all adversaries in one message, in the background, each started in its own tree:
+  - On your agent, use its subagent tool. pi: `subagent` with `agent: adversary` and an explicit `model`. Claude Code: the Agent tool, with `model` for a family-list model. Codex has none: use `codex exec`.
+  - On another agent, run its CLI non-interactively: `claude -p`, `codex exec`, `pi -p`. A default model takes no model flag. A family-list model takes `claude --model <m>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`.
+- An agent that fails to start (auth, quota): replace it with the next model of your family list, and say so under **Dropped**.
 - Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
