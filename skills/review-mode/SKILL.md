@@ -25,7 +25,14 @@ Adversaries try to break the change. A finding survives only when a run proves i
 ## 2. Break
 
 - Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
-- Spawn all adversaries in one message, in the background, on your agent's subagent tool. With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, use the tool's model option or run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. When no other vendor's CLI works, run two different Claude models (Opus and Fable, say) as separate adversaries, and say so.
+- Spawn all adversaries in one message, in the background, on your agent's subagent tool.
+- Inside pi (the `subagent` tool is present), spawn each adversary as `agent: adversary` and pass `model` explicitly, never a bare `agent: adversary`:
+  - first: `model: opencode-go/gpt-6-luna:max`
+  - second: `model: opencode-go/gemini-4-argon:high` (this model has no `xhigh` or `max` level)
+  - a third, at tier L: `model: opencode-go/grok-4.7:xhigh` or another family from the same registry.
+- Tier M and tier S take the first model only.
+- Do not shell out to another vendor's CLI while the `subagent` tool is present.
+- With no subagent tool, start each as a new non-interactive process of your agent's CLI (`claude -p`, `pi -p`, `codex exec`) with the same brief. For another model family, run another vendor's CLI non-interactively (`codex exec`, `gemini -p`) with the same brief. When no other vendor's CLI works, run each adversary with that CLI's default model and say so.
 - Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
