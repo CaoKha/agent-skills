@@ -55,6 +55,8 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary).
 
+When the caller rejects earlier findings with reasons, spawn one fresh agent (section 2, first model, its own tree at `HEAD`) to judge them: the brief gives each finding with its `run` command and the rejection reason, and asks for `holds` or `overturned` per item, with the run that shows it. A reason that the failure also happens on the base holds only when the command fails at the merge base too. A reason that it is outside the intent holds only when the intent doesn't cover the failing behavior. An overturned rejection is a finding again. List the rejections that held under **Cleared**.
+
 ### Stacks
 
 - Each PR must hold on its own, because it can land without the ones above it. A break in one PR that a later PR fixes is still a finding on the lower PR.
