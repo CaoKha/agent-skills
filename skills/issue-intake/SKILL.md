@@ -120,7 +120,7 @@ End with exactly one line: STEP 2 DONE: verdict <the verdict>
 Step 3. With `review` other than `none`, `<lean note>` = `Skip lean-mode's own reviewer; the review in the next step replaces it. Still run its slop check.`; else empty.
 
 ```
-3. Invoke the lean-mode skill with your verdict block as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md and the method notes in the rephrased statement. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
+3. Invoke the lean-mode skill with your verdict block as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
 
 End with exactly one line: STEP 3 DONE: <short commit SHA>
 <ask rule>
