@@ -35,7 +35,8 @@ Adversaries try to break the change. A finding survives only when a run proves i
   - Claude Code: `opus`, `sonnet`, `haiku`.
   - Codex: `gpt-6.2-sol` at reasoning effort `xhigh`, `high`, `medium`.
   - pi: `opencode-go/deepseek-v4.1-flash`, `opencode-go/gpt-6-luna:xhigh`, `opencode-go/gpt-6-luna:max`.
-- Spawn all adversaries in one message, in the background, each started in its own tree:
+- Memory: each adversary takes about 1.5 GB with its test runs. Run `<dir>/scripts/free-mb.sh` and start at most (free MB − 2048) / 1536 adversaries at once, and at least one. Start each of the rest when an earlier one finishes, and say so under **Dropped**. Check again before the rerun's rejection judge; it waits for a running adversary to finish if free memory is under 3.5 GB.
+- Spawn the adversaries that fit in one message, in the background, each started in its own tree:
   - On your agent, use its subagent tool. pi: `subagent` with `agent: adversary` and an explicit `model`. Claude Code: the Agent tool, with `model` for a family-list model. Codex has none: use `codex exec`.
   - On another agent, run its CLI non-interactively: `claude -p`, `codex exec`, `pi -p`. A default model takes no model flag. A family-list model takes `claude --model <m>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`.
 - An agent that fails to start (auth, quota): replace it with the next model of your family list, and say so under **Dropped**.

@@ -46,7 +46,7 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 - Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
 - Tier S: check your own diff against items 2 to 4 (Shape, Surplus, Hidden bugs) of `<dir>/reviewer.md`. The script can't see those.
 - When review-mode runs next, skip the reviewer below: review-mode replaces it.
-- Tier M and L: start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
+- Tier M and L: run `<dir>/scripts/free-mb.sh` first. Under 3.5 GB: don't start a reviewer; review the diff yourself against `<dir>/reviewer.md` and say so in the reply. Otherwise start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
 ## Before you commit
