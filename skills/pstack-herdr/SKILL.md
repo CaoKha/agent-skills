@@ -35,7 +35,7 @@ Not supported: the Autopilot-full, Autopilot-stack, Autonomous run, Babysit and 
 | A seat `blocked` or `error` | `hc read <t>`, then ask the developer. Never `hc send --force` past a permission prompt |
 | `AskQuestion` | plain prose, one question, end the turn |
 | `SendToUser`, a secret | a plain reply. A secret never goes in a brief or the chat: ask the developer to type it into the seat with `hc attach <t>` (ctrl+\ detaches) |
-| PR tool | `gh pr create --draft`; push only to draft PRs, and on a ready one stop and ask |
+| PR tool | `gh pr create --draft --assignee @me`; push only to draft PRs, and on a ready one stop and ask |
 | Session pickup, transcripts | `hc ls --all --label pstack=<run>`, then `hc read <t> --lines 300` on the relevant seat |
 | Cleanup | once the lead has a seat's result: `hc kill <t>`, `hc rm <t>`. Remove a seat's worktree and branch only after its work is in the lead's branch or dropped on the developer's go. Only touch terminals and worktrees this run started |
 
