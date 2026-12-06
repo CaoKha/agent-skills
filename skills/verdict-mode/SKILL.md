@@ -47,6 +47,7 @@ Do them in order. Don't skip one.
    - If two shapes are plausible, write each in two lines and pick the one where state has one owner and callers need to know least.
    - Tier: `L` if it touches concurrency, retries, auth, money, data loss, a migration, a wire format or public API, or a contested design. Else `S` if it is ≤ ~50 changed lines in ≤ 2 files with no new state, type, or public API. Else `M`.
    - Name the one fact the change will be safe because of.
+   - Tier `L`: change the verdict to `needs info`. Keep `plan`, `done`, `tier`, and `safety`, and put the decision a human must approve in `reason`.
 
 ## Token rules
 
@@ -59,6 +60,7 @@ Check each line. Fix the block if any check fails.
 
 - Every field the verdict requires is filled (table below). No `<…>` left.
 - `fix` for a `bug` or `perf` has evidence `reproduced` or `traced`.
+- `fix` never has tier `L`.
 - `done` can pass or fail. "Works correctly" can't.
 - `plan` changes code at `cause`, not only where the symptom shows.
 
@@ -85,7 +87,7 @@ reason: <why, in one or two sentences>
 | --- | --- |
 | verdict, type, now, want, evidence | every verdict |
 | cause | `bug`, `perf` |
-| plan, done, tier, safety | `fix` |
+| plan, done, tier, safety | `fix`, and `needs info` from tier `L` |
 | link | `already fixed`, `in progress` |
 | reason | `don't fix`, `needs info`, `already fixed` |
 
