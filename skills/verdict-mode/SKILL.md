@@ -76,6 +76,7 @@ want: <expected behavior>
 evidence: reproduced | traced | not reproduced | unconfirmed: <command and the failing output line, or the trace>
 cause: <first wrong decision, file:line>
 plan: <smallest change; data shape; what to delete>
+files: <the paths the plan changes, comma-separated, tests included>
 done: <a check that can pass or fail, usually the repro passing>
 tier: S | M | L
 safety: <the one fact the change is safe because of>
@@ -87,7 +88,7 @@ reason: <why, in one or two sentences>
 | --- | --- |
 | verdict, type, now, want, evidence | every verdict |
 | cause | `bug`, `perf` |
-| plan, done, tier, safety | `fix`, and `needs info` from tier `L` |
+| plan, files, done, tier, safety | `fix`, and `needs info` from tier `L` |
 | link | `already fixed`, `in progress` |
 | reason | `don't fix`, `needs info`, `already fixed` |
 
