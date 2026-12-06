@@ -25,7 +25,7 @@ Do them in order. Don't skip one.
    - `gh pr list --search "<issue ID or 2-3 key terms>" --state all --limit 10`
    - `git log origin/<base> --oneline --grep "<issue ID>"`
    - `git log origin/<base> --oneline -S "<main symbol>" -- <touched paths>`, where the main symbol is the function or type whose behavior the issue is about
-   A long-closed issue with the same symptom is a regression lead, not a duplicate: check what changed since it closed.
+   A long-closed issue with the same symptom is a regression lead, not a duplicate: run `git log --oneline <fix SHA>..origin/<base> -- <touched paths>`, or `git bisect` from the fix SHA when you have a repro.
 3. **Evidence.**
    - `bug` or `perf`: reproduce at `origin/<base>` with the cheapest check that runs the real code: a failing test, a script, a command, or a measured number. Run it twice when the issue says intermittent. A one-line command is fine. A test goes where the repo keeps tests, uncommitted. A longer script goes in `$TMPDIR`. Then trace to the root cause: the first place the code makes a wrong decision, not the place the symptom shows.
    - `feature`, `refactor`, `docs`, `chore`: find what exists today that the request touches, and any capability that already covers it. Evidence is `traced` when you found that code (`file:line`), else `unconfirmed`.

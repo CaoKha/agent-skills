@@ -1,6 +1,6 @@
 ---
 name: lean-mode
-description: 'Write high-quality code: shape first, smallest diff, a scripted slop check, one fresh-context reviewer only when the change is big enough to need it, and proof from a real run. A trimmed version of pstack poteto-mode. Use for /lean-mode or when asked to work in lean mode.'
+description: 'Implement a code change: shape first, smallest diff, a scripted slop check, one fresh-context reviewer only when the change is big enough to need it, and proof from a real run. A trimmed version of pstack poteto-mode. Use for /lean-mode or when asked to work in lean mode.'
 ---
 
 # Lean mode
@@ -26,7 +26,7 @@ Apply the items the change touches.
 1. **Shape first.** Name the data shape before logic. A state machine over booleans that must agree, a union or table over a growing if/else chain, one owner per piece of state. Keep plain code when the shape is local and won't grow.
 2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need.
 3. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
-4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters. Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
+4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters (parse, don't validate). Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
 5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies.
 6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault. Every shipped line traces to evidence: when evidence refutes a hypothesis, revert what it motivated.
 7. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.

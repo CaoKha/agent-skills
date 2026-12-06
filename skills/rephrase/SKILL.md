@@ -5,6 +5,7 @@ description: "Restate a draft prompt or issue in your own words: the operator's 
 
 Restate in your own words what the operator's goal is and what problem they're trying to solve, in the precise terms a domain expert would use. Don't do the task.
 
+- Swap each vague phrase for the precise term ("it breaks sometimes" → "intermittent failure"). Keep a term only if it changes what the agent does; drop titles and personas.
 - Use the real names from the code, files, or error the draft mentions. Never invent one; write `<placeholder>` for a missing fact.
 - Keep the goal and scope. Add no features.
 - End with a done check that something other than the agent can confirm (a test, a spec, real data).
