@@ -11,7 +11,7 @@ My user-scope agent skills, shared by Claude Code and pi.
 | Skill | Does |
 | --- | --- |
 | `issue-intake` | Picks up my Linear or GitHub issues with no PR and runs one agent session per issue through the flow below. |
-| `rephrase` | Rewrites a prompt or issue deeper, in expert terms, with an independent done check. |
+| `rephrase` | Restates a prompt or issue in its own words, in expert terms, with a done check. |
 | `verdict-mode` | Decides fix, don't fix, already fixed, in progress, or needs info, with a repro or trace, and recommends the smallest fix. |
 | `lean-mode` | Implements with shape first, smallest diff, a scripted slop check, and proof from a real run. |
 | `review-mode` | Rigorous review of a diff, PR, or stack: adversaries must prove each finding by a run. Reports, never fixes. |
