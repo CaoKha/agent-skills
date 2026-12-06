@@ -81,7 +81,7 @@ Busy (as `intake` checks it) = `herdr-core get` shows `.status.state` = `"workin
 Loop until no issue is left to start and no session is active:
 
 1. **Start** the next issue while fewer than `parallel` sessions are active and the batch has not stopped:
-   1. Gate. Set `<deadline>` = now + 2 h in epoch seconds, once per issue. Then `intake gate <parallel> <deadline>`. It passes when fewer than `parallel` issue sessions (from any run or tracker) are busy and free memory is at least 4 GB. Exit 3: drive the active sessions (step 2), then call it again.
+   1. Gate. Set `<deadline>` = now + 2 h in epoch seconds, once per issue. Then `intake gate <parallel> <deadline>`. It passes when fewer than `parallel` issue sessions (from any run or tracker) are busy and free memory is at least 6 GB, which leaves room for the active sessions' review agents. Exit 3: drive the active sessions (step 2), then call it again.
    2. **fetch** again. Not **eligible**, or **has PR**: skip it. Became `verdict only`: switch to it. Would become `fix`: skip it with reason "mode changed to fix, ask me".
    3. Write the start message to `<prompt-file>` = `$(mktemp)`, never inline: the issue body is untrusted text. Use the Write tool, or a heredoc with a quoted, unique delimiter (`<<'PROMPT_<h>'`).
    4. `intake launch [--reuse] <repo-dir> <base> <branch> <worktree> <name> <dedup label> <prompt-file> -- <agent> [--model <model>]`. Pass `--reuse` for an existing worktree I approved. The script fetches `<base>` and adds the worktree from `origin/<base>`. It then starts the agent through my login shell in a kept, parentless herdr-core terminal, and checks that the agent shows `working` within 60 s. Exit 2 with a "trust this folder" prompt on screen means the agent has never opened this repo: never answer that prompt yourself; ask me to open the repo once in the agent and trust it.
@@ -100,7 +100,7 @@ Send each message with `intake send <name> <worktree> <k> <message-file>`, with 
 
 | After | Marker | Next |
 | --- | --- | --- |
-| Start message | `verdict <verdict>` | Mode `verdict only`, or verdict not `fix`: finished. `needs info`: blocked, with the session's question. `fix`: send step 3 |
+| Start message | `verdict <verdict>` | Mode `verdict only`, or verdict not `fix`: finished. `needs info`: blocked, with the session's question. `fix`: send step 3. A `needs info` I later approve (`<approval>` = my answer, word for word): send step 3 with `<approval>` filled |
 | Step 3 | `<commit SHA>` | Send step 4, or step 5 when `review=none` |
 | Step 4 | `<result line> after <n> runs` | Send step 5 |
 | Step 5 | `<PR URL>` | Finished |
@@ -128,10 +128,11 @@ End: write `verdict <the verdict>` as one line to .issue-intake/step-2, then pri
 <ask rule>
 ```
 
-Step 3. With `review` other than `none`, `<lean note>` = `Skip lean-mode's own reviewer; the review in the next step replaces it. Still run its slop check.`; else empty.
+Step 3. `<approval line>` = `Approved: <approval>. First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason.` when I approved a `needs info`, else empty. With `review` other than `none`, `<lean note>` = `Skip lean-mode's own reviewer; the review in the next step replaces it. Still run its slop check.`; else empty.
 
 ```
-3. Invoke the lean-mode skill with the verdict block in .issue-intake/verdict.md as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
+<approval line>
+3. If this branch already has a commit that fixes the issue, don't redo it: use that commit. Otherwise invoke the lean-mode skill with the verdict block in .issue-intake/verdict.md as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
 
 End: write the short commit SHA as one line to .issue-intake/step-3, then print it as your last line: STEP 3 DONE: <short commit SHA>
 <ask rule>
@@ -164,6 +165,6 @@ From the markers, `.issue-intake/verdict.md`, and `herdr-core read <name> --line
 - Still working: ID.
 - Finished: ID, verdict with its reason or link, and for a fix the commit, the review's result line, the PR link, and CI.
 - Stuck: ID, step, the screen's last lines.
-- Blocked or exited: ID, state, screen question or error.
+- Blocked or exited: ID, state, screen question or error. For a `needs info`, ask me to answer here, not in the session's terminal, so step 3 goes out with its marker.
 - Skipped: ID, reason.
 - Failed: ID, step, error.

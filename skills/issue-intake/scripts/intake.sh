@@ -46,7 +46,7 @@ gate() {
     sleep 30
   done
   local mb; mb=$(free_mb)
-  [ "$mb" -lt 4096 ] && { echo "stop: free memory ${mb} MB, under 4 GB"; exit 2; }
+  [ "$mb" -lt 6144 ] && { echo "stop: free memory ${mb} MB, under 6 GB"; exit 2; }
   echo "ok: free memory ${mb} MB"
 }
 
