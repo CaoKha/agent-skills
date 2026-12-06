@@ -100,10 +100,22 @@ Send each message with `intake send <name> <worktree> <k> <message-file>`, with 
 
 | After | Marker | Next |
 | --- | --- | --- |
-| Start message | `verdict <verdict>` | Mode `verdict only`, or verdict not `fix`: finished. `needs info`: blocked, with the session's question. `fix`: send step 3. A `needs info` I later approve (`<approval>` = my answer, word for word): send step 3 with `<approval>` filled |
+| Start message | `verdict <verdict>` | Mode `verdict only`, or verdict not `fix`: finished. `needs info`: blocked, with the session's question. `fix`: check overlap (below), then send step 3. A `needs info` I later approve (`<approval>` = my answer, word for word): check overlap, then send step 3 with `<approval>` filled |
 | Step 3 | `<commit SHA>` | Send step 4, or step 5 when `review=none` |
 | Step 4 | `<result line> after <n> runs` | Send step 5 |
 | Step 5 | `<PR URL>` | Finished |
+
+### Overlap
+
+Two fixes that change the same files can each pass review and still break each other once both merge. Before you send step 3, run `intake overlap <repo-dir> <worktree>`. It compares the `files:` line of this verdict with every other issue-intake worktree of the repo whose fix started earlier. Each output line is `<state> <branch> <worktree> <shared files>`, tab-separated. Defaults: `<stack base>` = `origin/<base>`, `<pr base>` = `<base>`, `<overlap note>` and `<pr note>` empty. Then, in this order:
+
+- `merged <url>`: that fix is on `<base>` now. `git -C <worktree> fetch -q origin <base> && git -C <worktree> reset -q --keep origin/<base>`.
+- `fixing`, from a session active in this run: hold this session. Keep it active, and on each drive pass run `overlap` again instead of `intake step`. A session that ends without a PR drops out of the output.
+- `fixing` from another run, or from a session that ended without a PR: don't stack. `<pr note>` = `Under ## Review, name the overlap with <branch>, which also changes <shared files> and has no PR yet.`
+- One `pr <url>` line: stack on it. `git -C <worktree> fetch -q origin <branch> && git -C <worktree> reset -q --keep origin/<branch>`. `<stack base>` = `origin/<branch>`, `<pr base>` = `<branch>`. `<overlap note>` = `This branch now sits on <branch> (<url>), which also changes <shared files>. Check that the cause and plan in .issue-intake/verdict.md still hold on it; if not, ask me.` `<pr note>` = `Start the body with: Stacked on <url>.`
+- Two or more `pr` lines: don't stack. Report the session as blocked: "overlaps <urls>, pick a base".
+
+A `reset --keep` that fails (the session's uncommitted repro files conflict): report it as failed.
 
 ## Messages
 
@@ -132,7 +144,8 @@ Step 3. `<approval line>` = `Approved: <approval>. First rewrite .issue-intake/v
 
 ```
 <approval line>
-3. If this branch already has a commit that fixes the issue, don't redo it: use that commit. Otherwise invoke the lean-mode skill with the verdict block in .issue-intake/verdict.md as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
+<overlap note>
+3. If this branch already has a commit that fixes the issue, don't redo it: use that commit. Otherwise invoke the lean-mode skill with the verdict block in .issue-intake/verdict.md as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. Your diff base is <stack base>: pass it to the slop check. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
 
 End: write the short commit SHA as one line to .issue-intake/step-3, then print it as your last line: STEP 3 DONE: <short commit SHA>
 <ask rule>
@@ -141,7 +154,7 @@ End: write the short commit SHA as one line to .issue-intake/step-3, then print 
 Step 4, skipped when `review=none`:
 
 ```
-4. Invoke the <review> skill on this branch: scope origin/<base>...HEAD, intent from the verdict block in .issue-intake/verdict.md (there is no PR yet). Read its last line. `result: clean`: this step is done. Otherwise, for each verified finding and comment flag, fix it, or reject it with a one-line reason when it also happens on origin/<base> or is outside the issue. Commit the fixes as a new commit and invoke the review again: it reruns against its earlier `reviewed:` SHA. Give the rerun each rejected item with its reason; it has a fresh agent judge them, and a rejection it overturns is a finding again. Stop at `result: clean` or after 3 runs; the first review is run 1. Keep the rejections that held, the still-open items, and the review's Questions for the PR body. Don't push.
+4. Invoke the <review> skill on this branch: scope <stack base>...HEAD, intent from the verdict block in .issue-intake/verdict.md (there is no PR yet). Read its last line. `result: clean`: this step is done. Otherwise, for each verified finding and comment flag, fix it, or reject it with a one-line reason when it also happens on <stack base> or is outside the issue. Commit the fixes as a new commit and invoke the review again: it reruns against its earlier `reviewed:` SHA. Give the rerun each rejected item with its reason; it has a fresh agent judge them, and a rejection it overturns is a finding again. Stop at `result: clean` or after 3 runs; the first review is run 1. Keep the rejections that held, the still-open items, and the review's Questions for the PR body. Don't push.
 
 End: write `<the review's last result line> after <n> runs` as one line to .issue-intake/step-4, then print it as your last line: STEP 4 DONE: <the review's last result line> after <n> runs
 <ask rule>
@@ -150,8 +163,8 @@ End: write `<the review's last result line> after <n> runs` as one line to .issu
 Step 5:
 
 ```
-5. Run the repo's checks (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts). All must pass before you push. A check that also fails on origin/<base> is not yours: name it in the PR body.
-6. Push and open a draft PR assigned to me: `gh pr create --draft --assignee @me`. Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
+5. Run the repo's checks (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts). All must pass before you push. A check that also fails on <stack base> is not yours: name it in the PR body.
+6. Push and open a draft PR assigned to me: `gh pr create --draft --assignee @me --base <pr base>`. <pr note> Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
 
 End: write the PR URL as one line to .issue-intake/step-5, then print it as your last line: STEP 5 DONE: <PR URL>
 <ask rule>

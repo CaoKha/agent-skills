@@ -4,6 +4,7 @@
 #   intake.sh launch [--reuse] <repo-dir> <base> <branch> <worktree> <name> <dedup-label> <prompt-file> -- <agent> [args...]
 #   intake.sh send <name> <worktree> <k> <message-file>
 #   intake.sh step <name> <worktree> <k> [max-seconds]
+#   intake.sh overlap <repo-dir> <worktree>
 # Exit codes: 0 ok, 1 failed (report, next issue), 2 stop the batch, 3 call again,
 # 4 stuck, 5 blocked, 6 idle with no marker, 7 exited.
 set -euo pipefail
@@ -117,9 +118,38 @@ step() {
   exit 6
 }
 
-cmd=${1:?usage: intake.sh gate|launch|send|step ...}
+verdict_files() { # $1 = worktree: the paths on the verdict's files line, one per line
+  sed -n 's/^files:[[:space:]]*//p' "$1/$state_dir/verdict.md" 2>/dev/null | head -1 | tr -d '`' | tr ', ' '\n\n' | sed 's/:[0-9].*$//; /^$/d' | sort -u
+}
+
+overlap() {
+  local repo_dir=$1 wt=$2 me other shared branch url state
+  me=$(verdict_files "$wt")
+  [ -n "$me" ] || { echo "none: no files line in $wt/$state_dir/verdict.md"; exit 0; }
+  git -C "$repo_dir" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r other; do
+    [ "$other" = "$wt" ] && continue
+    [ -f "$other/$state_dir/verdict.md" ] || continue
+    grep -q '^verdict: fix' "$other/$state_dir/verdict.md" || [ -e "$other/$state_dir/sent-3" ] || continue
+    [ -e "$other/$state_dir/sent-3" ] || [ "$other/$state_dir/step-2" -ot "$wt/$state_dir/step-2" ] || continue
+    shared=$(comm -12 <(echo "$me") <(verdict_files "$other") | paste -sd, -)
+    [ -n "$shared" ] || continue
+    branch=$(git -C "$other" branch --show-current)
+    state=fixing
+    if [ -s "$other/$state_dir/step-5" ]; then
+      url=$(head -1 "$other/$state_dir/step-5")
+      case $(gh pr view "$url" --json state -q .state 2>/dev/null) in
+        MERGED) state="merged $url" ;;
+        CLOSED) continue ;;
+        *) state="pr $url" ;;
+      esac
+    fi
+    printf '%s\t%s\t%s\t%s\n' "$state" "$branch" "$other" "$shared"
+  done
+}
+
+cmd=${1:?usage: intake.sh gate|launch|send|step|overlap ...}
 shift
 case $cmd in
-  gate | launch | send | step) "$cmd" "$@" ;;
+  gate | launch | send | step | overlap) "$cmd" "$@" ;;
   *) echo "unknown command: $cmd"; exit 2 ;;
 esac
