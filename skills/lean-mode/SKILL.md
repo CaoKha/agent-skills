@@ -9,7 +9,7 @@ Spend tokens on the three things that buy quality: design before code, a check y
 
 ## 1. Frame (first reply)
 
-Print three lines before you edit anything: `goal:`, `change:` (the smallest change that meets it), and `done:` (a check that can pass or fail). Then `tier:`, the lowest that fits. With a verdict-mode block in context, take them from it instead of deriving them again (goal = `want`, change = `plan`, done = `done`, tier = `tier`), and use its repro as the failing-before proof.
+Print three lines before you edit anything: `goal:`, `change:` (the smallest change that meets it), and `done:` (a check that can pass or fail). Then `tier:`, the lowest that fits. With a verdict-mode block in context, take them from it instead of deriving them again (goal = `want`, change = `plan`, done = `done`, tier = `tier`), and use its repro as the failing-before proof. With a feature-mode block, build one slice at a time in its order: goal = `want`, change = the slice, done = the slice's `done`, tier = the slice's `tier`. Build its `shape` as written, delete its `delete` first, and commit each slice before the next. After the last slice, run the block's own `done`.
 
 | Tier | When | Review |
 | --- | --- | --- |
