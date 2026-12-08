@@ -1,3 +1,3 @@
 # Model choice
 
-- Never use Fable for subagents (reviewers, workers). Use Opus for Claude subagents; Codex with the newest `gpt-*-sol` (now gpt-6.2-sol) is fine. Overrides repo CLAUDE.md role table.
+- Subagents: Opus, or Codex with the newest `gpt-*-sol` (now gpt-6.2-sol). Never Fable. Overrides the repo's role table.
