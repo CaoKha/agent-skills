@@ -17,6 +17,7 @@ My user-scope agent skills, shared by Claude Code and pi.
 | `lean-mode` | Implements with shape first, smallest diff, a scripted slop check, and proof from a real run. |
 | `review-mode` | Rigorous review of a diff, PR, or stack: adversaries must prove each finding by a run. Reports, never fixes. |
 | `pstack-herdr` | Runs pstack seats as agents in herdr-core terminals. |
+| `extract-taste` | Turns a site, image, video or app into a canvas of its taste in real code. From [ibelick/skills](https://github.com/ibelick/skills/tree/main/skills/extract-taste). |
 
 ## Issue flow
 
