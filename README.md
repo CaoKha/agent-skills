@@ -2,8 +2,10 @@
 
 My user-scope agent skills, shared by Claude Code and pi.
 
+- `AGENTS.md`: global instructions and the lesson index. Pi reads it through a link at `~/.pi/agent/AGENTS.md`; Claude Code imports it from `~/.claude/CLAUDE.md`.
+- `lessons/`: one rule file per topic, saved when I correct an agent. Rules that name anything from work stay in `~/.claude/lessons/`, off this repo.
 - `skills/`: one folder per skill (`SKILL.md` plus any supporting files). Pi reads `~/.agents/skills/` directly.
-- `sync-skills.sh`: links each skill into `~/.claude/skills/` and removes pi links that would load a skill twice.
+- `sync-skills.sh`: links `AGENTS.md` into pi, links each skill into `~/.claude/skills/`, and removes pi links that would load a skill twice.
 - `claude-skip.txt`: skills kept out of Claude Code (pi-only skills, built-in name clashes). Pi still loads them.
 
 ## Skills
@@ -44,6 +46,7 @@ The feature block carries the shape, the rejected shape, what to delete, and sli
 ```sh
 git clone git@github.com:CaoKha/agent-skills.git ~/.agents
 ~/.agents/sync-skills.sh
+echo '@~/.agents/AGENTS.md' >> ~/.claude/CLAUDE.md
 ```
 
 If `~/.agents` already exists, move it aside first, clone, then copy back any skills you want to keep.

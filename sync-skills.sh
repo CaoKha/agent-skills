@@ -11,6 +11,11 @@ SKIP="$HOME/.agents/claude-skip.txt"
 
 mkdir -p "$CLAUDE"
 
+# 0. Global instructions: pi reads ~/.pi/agent/AGENTS.md; Claude Code imports it from ~/.claude/CLAUDE.md.
+if [ -d "$HOME/.pi/agent" ]; then ln -sfn "$HOME/.agents/AGENTS.md" "$HOME/.pi/agent/AGENTS.md"; fi
+grep -qF '@~/.agents/AGENTS.md' "$HOME/.claude/CLAUDE.md" 2>/dev/null ||
+  echo "add this line to ~/.claude/CLAUDE.md: @~/.agents/AGENTS.md" >&2
+
 skipped() { [ -f "$SKIP" ] && grep -qxF "$1" <(sed 's/#.*//; s/[[:space:]]*$//' "$SKIP"); }
 
 # 1. Link shared skills into Claude Code.
