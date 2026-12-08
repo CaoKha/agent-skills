@@ -19,7 +19,7 @@ Shared by every agent (Claude Code, pi). Adds to org policy and repo instruction
 Public, `~/.agents/lessons/`:
 
 - `checks-and-tests.md`: when to run checks and tests; no CI watching after a push.
-- `communication.md`: teaching style, tone, and conciseness in conversation.
+- `communication.md`: tone and conciseness in conversation.
 - `git-stacks.md`: fixing review comments in a stack, restacking, pushing to merged branches.
 - `model-choice.md`: which models to use for subagents.
 - `pull-requests.md`: PR and commit message style, no Claude attribution, screenshots, assignee, no private repo details.
