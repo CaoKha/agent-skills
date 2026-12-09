@@ -59,12 +59,7 @@ mkdir -p ~/.local/share/tlaplus
 gh release download -R tlaplus/tlaplus -p tla2tools.jar -D ~/.local/share/tlaplus  # latest stable release
 ```
 
-Then set the jar path in `~/.config/mise/config.toml` and open a new shell. `tests/run.sh` skips the TLC test until both are found.
-
-```toml
-[env]
-TLA2TOOLS_JAR = "{{env.HOME}}/.local/share/tlaplus/tla2tools.jar"
-```
+`tlc.sh` finds the jar there (under `$XDG_DATA_HOME/tlaplus/` when that is set). Set `TLA2TOOLS_JAR` only for a jar elsewhere. `tests/run.sh` skips the TLC test until Java and a jar are found.
 
 lean-mode, review-mode and feature-mode check third-party framework and library APIs against the docs for the version the repo pins, through the [Context7](https://github.com/upstash/context7) MCP when it is connected. Without it they fall back to the installed package's docs, types or source.
 
