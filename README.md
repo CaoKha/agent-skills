@@ -51,6 +51,21 @@ echo '@~/.agents/AGENTS.md' >> ~/.claude/CLAUDE.md
 
 If `~/.agents` already exists, move it aside first, clone, then copy back any skills you want to keep.
 
+formal-verification needs Java and the TLA+ tools jar. Without nix, install them with mise:
+
+```sh
+mise use -g java@temurin-21
+mkdir -p ~/.local/share/tlaplus
+gh release download -R tlaplus/tlaplus -p tla2tools.jar -D ~/.local/share/tlaplus  # latest stable release
+```
+
+Then set the jar path in `~/.config/mise/config.toml` and open a new shell. `tests/run.sh` skips the TLC test until both are found.
+
+```toml
+[env]
+TLA2TOOLS_JAR = "{{env.HOME}}/.local/share/tlaplus/tla2tools.jar"
+```
+
 lean-mode, review-mode and feature-mode check third-party framework and library APIs against the docs for the version the repo pins, through the [Context7](https://github.com/upstash/context7) MCP when it is connected. Without it they fall back to the installed package's docs, types or source.
 
 Claude Code: run `npx ctx7 setup --claude` (needs Node.js 22.13 or newer) and pick MCP mode. It signs you in with OAuth and creates an API key. `npx ctx7 remove` undoes it.
