@@ -19,8 +19,7 @@ Shared by every agent (Claude Code, pi). Adds to org policy and repo instruction
 
 ## Index
 
-- `git-stacks.md`: fixing review comments in a stack, restacking.
+- `git-and-prs.md`: commits, pushing (public repos, merged branches), PRs and stacks (assignee, screenshots, review fixes, restacking).
 - `verifying-claims.md`: cite proof for claims before replying.
-- `prs-and-commits.md`: PRs and commits: assignee, screenshots, no Claude attribution, review threads, public repos, pushing to merged branches.
 - `writing-lessons.md`: how to write lessons.
 - `writing-skills.md`: how to write skill descriptions and bodies.
