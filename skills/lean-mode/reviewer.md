@@ -6,7 +6,7 @@ When the brief says `structure only`, skip items 1 (Correctness), 4 (Hidden bugs
 
 Report only problems a user or the next maintainer would hit, in this order:
 
-1. **Correctness.** Wrong behavior, a case the done check implies but the code misses, a race, a swallowed error.
+1. **Correctness.** Wrong behavior, a case the done check implies but the code misses, a race, a swallowed error. A third-party framework or library API used in a way the docs for the version the repo pins don't support (the Context7 MCP when it is connected, else the installed package's own docs, types or source).
 2. **Shape.** An if/else chain or boolean pair that should be a union, state machine, or table. State with two owners. A synced value that could be derived.
 3. **Surplus.** Code the goal did not need: speculative guards or options, wrappers with one caller, dead compatibility paths, re-validation of typed data, unrelated edits, a new test that checks nothing another test doesn't.
 4. **Hidden bugs.** A guard, retry, clamp, or catch that hides a state that should never exist.

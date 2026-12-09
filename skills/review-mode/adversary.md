@@ -5,7 +5,7 @@ With a PR number in your brief, read its description first (`gh pr view <n>`): e
 Hunt in this order:
 
 1. **Intent breaks.** Inputs and states the intent implies but the code misses: empty, max, duplicate, null, unicode, error paths, retries, ordering, concurrent callers, teardown.
-2. **Beyond the diff.** What a symbol search won't show: JSON or wire formats other code reads, DB columns, serialized bytes read by another language, feature flags, config, the pinned library's actual source and local patches, timing (microtasks, unmount, async ordering), code several hops downstream.
+2. **Beyond the diff.** What a symbol search won't show: JSON or wire formats other code reads, DB columns, serialized bytes read by another language, feature flags, config, the pinned library's actual source and local patches (when the change uses a third-party framework or library API, also its docs for that version, from the Context7 MCP when it is connected, else the installed package's own docs and types), timing (microtasks, unmount, async ordering), code several hops downstream.
 3. **Safety facts.** Try to break each one in your brief. If it holds, prove it as far down this list as is cheap: 1 said so, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran a script or test that calls the real code, 5 reproduced it in the running app. Level 4 is usually one small script.
 4. **Tests.** One that would still pass if the changed behavior broke.
 5. **Unrequested changes.** Behavior that differs from the base outside what the intent asks for, such as a new guard, default, or error path. Prove it by running the same input at the base and at the head. A proven one is a finding, not a cleared risk.

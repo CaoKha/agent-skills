@@ -25,7 +25,7 @@ Do them in order.
    - `gh pr list --search "<2-3 key terms>" --state all --limit 10`
    - `git log origin/<base> --oneline -S "<main symbol>"`
    A capability that already exists stops here with `verdict: already exists`. An open PR stops here with `verdict: in progress`.
-3. **Trace.** From each entry point the feature touches (route, command, handler, component, job), follow the data it reads and writes. List each place that assumes the shape you will change. Stop once you can name every file the feature changes.
+3. **Trace.** From each entry point the feature touches (route, command, handler, component, job), follow the data it reads and writes. List each place that assumes the shape you will change. For each third-party framework or library API the feature will use, read the docs for the version the repo pins (the Context7 MCP when it is connected, else the installed package's own docs, types or source): what it already provides, and what that version lacks. Stop once you can name every file the feature changes.
 4. **Forks.** List the open choices. For each one, write whether a run can settle it.
    - A run can settle it (behavior, timing, which library does X, how a layout feels): prototype it in `$TMPDIR`, the smallest script or plain HTML that shows the difference. A new interaction with no precedent in the repo gets 2-3 variants behind one switcher, a screenshot each. Decide from what you saw.
    - Only the user can settle it: ask, at most three questions in one message, each with your recommended answer and the reason. When the user isn't there (a caller ran this unattended), take the recommendation and mark it `assumed`.

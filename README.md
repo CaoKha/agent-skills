@@ -51,6 +51,23 @@ echo '@~/.agents/AGENTS.md' >> ~/.claude/CLAUDE.md
 
 If `~/.agents` already exists, move it aside first, clone, then copy back any skills you want to keep.
 
+lean-mode, review-mode and feature-mode check third-party framework and library APIs against the docs for the version the repo pins, through the [Context7](https://github.com/upstash/context7) MCP when it is connected. Without it they fall back to the installed package's docs, types or source.
+
+Claude Code: run `npx ctx7 setup --claude` (needs Node.js 22.13 or newer) and pick MCP mode. It signs you in with OAuth and creates an API key. `npx ctx7 remove` undoes it.
+
+Pi (MCP support needs 0.99.0 or newer):
+
+```sh
+pi update
+pi mcp add context7 --url https://mcp.context7.com/mcp --exposure direct
+pi mcp login context7
+pi mcp list
+```
+
+Don't use `npx ctx7 setup --pi`: it writes a `context7-mcp` skill into `~/.agents/skills` and adds a rule to `~/.pi/agent/AGENTS.md`, which links to this repo's `AGENTS.md`.
+
+Other clients: point them at `https://mcp.context7.com/mcp` with the header `Authorization: Bearer <api-key>` (free key at context7.com/dashboard).
+
 issue-intake's control flow is code: `skills/issue-intake/scripts/intake.sh` runs each session as a state machine (verdict, overlap, fix, verify, CI, CI fix), and the agent only picks issues, relays my answers, and reports. Its messages are templates in `scripts/messages/`.
 
 ## Day to day
