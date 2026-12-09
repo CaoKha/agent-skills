@@ -29,7 +29,7 @@ Each slice must leave the base working and end in a pass/fail check. Put prerequ
 
 ## Reply
 
-Return the block and at most five lines of reviewer context. Follow any next step the caller requested. Otherwise wait for shape approval before lean-mode.
+Return the block, then only the context a reviewer needs that the block does not carry. Follow any next step the caller requested. Otherwise wait for shape approval before lean-mode.
 
 ```
 verdict: build | don't build | already exists | in progress | needs info

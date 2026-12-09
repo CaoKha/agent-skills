@@ -42,7 +42,7 @@ For a fix, name the smallest root-cause change, its data shape, deletions, and t
 
 ## Reply
 
-Return the block and at most five lines of reviewer context. Continue to any next step the caller requested.
+Return the block, then only the context a reviewer needs that the block does not carry. Continue to any next step the caller requested.
 
 ```
 verdict: fix | don't fix | already fixed | in progress | needs info

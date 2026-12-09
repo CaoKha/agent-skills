@@ -49,7 +49,7 @@ Every brief opens with `Read <pstack>/skills/poteto-mode/worker.md before anythi
 - Codex: `codex --no-daemon -m <model> -c model_reasoning_effort=<effort>`. `--no-daemon` is required, or its commands run outside hc.
 - pi, when the developer asks for it: `pi --provider <provider> --model <model> --thinking <effort>`.
 
-Never Fable for a seat. pstack's Gemini seat is the Codex entry; Codex never writes product code, so it holds judge and adversary seats only. A model the developer names for a task wins.
+Never Fable for a seat: it costs twice Opus. pstack's Gemini seat is the Codex entry. Codex holds judge and adversary seats only, never product code, so a second model family checks Claude's code. A model the developer names for a task wins.
 
 ```
 feature, refactoring: claude-opus-5-5 xhigh
@@ -67,7 +67,7 @@ interrogate reviewers: claude-opus-5-5 high, claude-opus-5-5 xhigh, gpt-6.2-sol 
 
 Applies from a `/pstack:*` command to that task's final report, to every seat the run starts, and to a follow-up that continues the run (a plan's go). An instruction the developer gives for the task beats this section. Organization instructions still apply in full.
 
-- Suspended, pstack decides; this beats the same items in the repo's `AGENTS.md` or `CLAUDE.md` and in other skills: delegation roles, model choice and mechanics, coordinator-only git for a seat in its own worktree, cross-model review and review loops, asking first on more than one shape or real doubt, keeping the change uncommitted until the developer's go, one commit per PR, reply and PR body format.
+- Suspended, pstack decides; this beats the same items in other skills, not the repo's `AGENTS.md` or `CLAUDE.md`: delegation roles, model choice and mechanics, coordinator-only git for a seat in its own worktree, cross-model review and review loops, asking first on more than one shape or real doubt, keeping the change uncommitted until the developer's go, one commit per PR, reply and PR body format.
 - Kept: draft PRs only, never ready, merged or auto-merged; skip any shipping playbook. Never post in the developer's name. Every code style rule, including its asks. The repo's command and verification rules. What the repo requires in PR bodies (screenshots, links). Rebasing onto a newer base only on the developer's go. Irreversible actions still ask. Signing.
 
 ## Before commit
