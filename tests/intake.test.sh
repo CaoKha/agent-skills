@@ -84,6 +84,7 @@ check "fix verdict sends step 3" equals "$(state a)" fix
 check "a just-sent message counts as working" equals "$rc" 3
 check "and gets no early continue" lacks "$FAKE/sent" "Continue step 3"
 m=$T/wt-a/.issue-intake/msg-3.md
+check "review-mode scopes lean-mode's reviewer to structure" has "$m" "structure only"
 check "step 3 names the review skill" has "$m" "with the review-mode skill: scope origin/main...HEAD"
 check "step 3 has the PR base" has "$m" "--base main"
 check "step 3 has the closes line" has "$m" "then \`Fixes a\`"
@@ -171,5 +172,15 @@ check "report lists every session of the run" equals "$(wc -l <<<"$out" | tr -d 
 run "$S" stats
 check "stats counts each ended issue once" equals "$(jq .issues <<<"$out")" 5
 check "stats counts finished issues" equals "$(jq .status.finished <<<"$out")" 3
+
+# A custom review skill lets lean-mode run its full review.
+launch h fix other-review
+verdict h fix src/h.ts
+next h
+check "custom review sends step 3" equals "$(state h)" fix
+m=$T/wt-h/.issue-intake/msg-3.md
+check "custom review keeps lean-mode's full review" lacks "$m" "structure only"
+check "custom review keeps the slop check" has "$m" "slop check"
+check "custom review names the skill" has "$m" "with the other-review skill: scope origin/main...HEAD"
 
 done_testing
