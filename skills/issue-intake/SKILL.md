@@ -74,7 +74,7 @@ Table: ID, title, branch, mode, action or skip reason. List "maybe started" issu
 
 ## 5. Apply
 
-Keep up to `parallel` of this run's sessions active (started, not yet finished, stuck, blocked or failed). An `intake` exit of 2 means "stop the batch": start nothing new, finish driving the active sessions, then report. Exit 1, or any other failure: report it, go to the next issue. `h` = `od -An -tx1 -N16 /dev/urandom | tr -d ' \n'`. Give every `intake` call a Bash timeout of 10 min.
+Keep up to `parallel` of this run's sessions active (started, not yet finished, stuck, blocked or failed). A session that only waits on CI is not active: it uses no memory. An `intake` exit of 2 means "stop the batch": start nothing new, finish driving the active sessions, then report. Exit 1, or any other failure: report it, go to the next issue. `h` = `od -An -tx1 -N16 /dev/urandom | tr -d ' \n'`. Give every `intake` call a Bash timeout of 10 min.
 
 Busy (as `intake` checks it) = `herdr-core get` shows `.status.state` = `"working"` and `.status.msg` does not end in `still running`, or `get` fails. `blocked` (a dialog waiting on me) is not busy, and neither is a session idle at its prompt with only a background shell or monitor left.
 
@@ -91,7 +91,7 @@ Loop until no issue is left to start and no session is active:
 | --- | --- | --- |
 | 0 | `marker: <value>` | follow the table below |
 | 3 | still working | go to the next session |
-| 4 | the step has run past 45 min | report it as stuck, with the screen |
+| 4 | the step has run past its limit: 45 min for step 2, 90 min for step 3 | report it as stuck, with the screen |
 | 5 | a dialog is waiting on me | report it as blocked. For a permission dialog (my settings ask before some commands, such as `git push`), name the command. Never answer it yourself; I answer it in the terminal |
 | 6 | idle, no marker | screen ends in a question to me: report it as blocked with that question. Otherwise send `Continue step <k> and finish it. End as the step says.` once; a second exit 6: report it as stuck |
 | 7 | exited | report it as exited, with the screen |
@@ -101,9 +101,21 @@ Send each message with `intake send <name> <worktree> <k> <message-file>`, with 
 | After | Marker | Next |
 | --- | --- | --- |
 | Start message | `verdict <verdict>` | Mode `verdict only`, or verdict not `fix`: finished. `needs info`: blocked, with the session's question. `fix`: check overlap (below), then send step 3. A `needs info` I later approve (`<approval>` = my answer, word for word): check overlap, then send step 3 with `<approval>` filled |
-| Step 3 | `<commit SHA>` | Send step 4, or step 5 when `review=none` |
-| Step 4 | `<result line> after <n> runs` | Send step 5 |
-| Step 5 | `<PR URL>` | Finished |
+| Step 3 | `<PR URL> <HEAD SHA> <outcome>` | `intake verify <worktree> <review>`: it checks the PR against the marker instead of trusting it. Exit 0: wait on CI (below). Exit 1: report it as failed at verify, with the output |
+| Step 4 | `pushed <SHA>` or `not ours: <reason>` | `pushed`: wait on CI again. `not ours`: finished, CI failing for the reason given |
+
+### CI
+
+CI is the check the session can't argue with, so its failures go back to the session. On each drive pass, instead of `intake step`, run `intake ci <worktree> <max>` (`<max>` as for `step`). It waits for the PR's checks on the pushed `HEAD`:
+
+| Exit | Meaning | Do |
+| --- | --- | --- |
+| 0 | all checks pass, or none reported after 5 min | finished |
+| 3 | still running | go to the next session |
+| 4 | pending past 60 min | finished, CI pending |
+| 6 | still failing after 2 fix rounds | finished, CI failing, with the failing checks |
+| 8 | failing: it prints `<name>\t<link>` per failing check | send step 4 with them as `<failing checks>` |
+| 1 | `gh` failed | report it as failed at CI |
 
 ### Overlap
 
@@ -135,47 +147,59 @@ You get this work one step per message. Do only the steps in this message, then 
 
 2. Invoke the verdict-mode skill on this issue against origin/<base>. If the body is cut or unclear, read the full issue at the URL first. Print its verdict block, and write it to .issue-intake/verdict.md.
 
+You are reported as stuck after 45 min on this step.
+
 End: write `verdict <the verdict>` as one line to .issue-intake/step-2, then print it as your last line: STEP 2 DONE: verdict <the verdict>
 <ask rule>
 ```
 
-Step 3. `<approval line>` = `Approved: <approval>. First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason.` when I approved a `needs info`, else empty. With `review` other than `none`, `<lean note>` = `Skip lean-mode's own reviewer; the review in the next step replaces it. Still run its slop check.`; else empty.
+Step 3. `<approval line>` = `Approved: <approval>. First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason.` when I approved a `needs info`, else empty. With `review` other than `none`: `<lean note>` = `Skip lean-mode's own reviewer; the review below replaces it. Still run its slop check.`, `<review done>` = `, the <review> review ended in result: clean or ran 3 times`, `<outcome>` = `<the review's last result line> after <n> runs`, and `<review item>` is the review bullet below. With `review=none`: `<lean note>`, `<review done>` and `<review item>` empty, `<outcome>` = `no review`.
+
+Review bullet:
+
+```
+- Review the committed fix with the <review> skill: scope <stack base>...HEAD, intent from the verdict block (there is no PR yet). Until its last line is `result: clean`, for at most 3 runs (the first review is run 1): fix each verified finding and comment flag, or reject it with a one-line reason when it also happens on <stack base> or is outside the issue; commit the fixes as a new commit; invoke the review again. The rerun reviews against its earlier `reviewed:` SHA: give it each rejected item with its reason, and it has a fresh agent judge them. Keep the rejections that held, the still-open items, and the review's Questions for the PR body.
+```
+
+Message:
 
 ```
 <approval line>
 <overlap note>
-3. If this branch already has a commit that fixes the issue, don't redo it: use that commit. Otherwise invoke the lean-mode skill with the verdict block in .issue-intake/verdict.md as its frame and fix the issue on this branch, following the repo's AGENTS.md or CLAUDE.md. Your diff base is <stack base>: pass it to the slop check. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative. Don't push.
+3. Goal: a draft PR that fixes the issue, built from the verdict block in .issue-intake/verdict.md. Done when the fix and its regression test are committed<review done>, the repo's checks pass, and the draft PR is open.
 
-End: write the short commit SHA as one line to .issue-intake/step-3, then print it as your last line: STEP 3 DONE: <short commit SHA>
+- If this branch already has a commit that fixes the issue, use it. Otherwise fix it with the lean-mode skill, the verdict block as its frame, following the repo's AGENTS.md or CLAUDE.md. Your diff base is <stack base>: pass it to the slop check. <lean note> Commit with the message `<prefix>(<scope>): <subject>`: <scope> is the top-level module or folder the change touches (omit `(<scope>)` when it spans several), <subject> is the change in under 60 characters, imperative.
+<review item>
+- Push only after the repo's checks pass (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts): a pushed branch is what I review. A check that also fails on <stack base> is not yours: name it in the PR body.
+- Open a draft PR assigned to me: `gh pr create --draft --assignee @me --base <pr base>`. <pr note> Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Merge risk` (the `risk:` block from the last review, as is), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
+
+You are reported as stuck after 90 min on this step. The PR is checked against this step's last line before the issue counts as done.
+
+End: write `<PR URL> <short HEAD SHA> <outcome>` as one line to .issue-intake/step-3, then print it as your last line: STEP 3 DONE: <the same line>
 <ask rule>
 ```
 
-Step 4, skipped when `review=none`:
+Step 4, when CI fails:
 
 ```
-4. Invoke the <review> skill on this branch: scope <stack base>...HEAD, intent from the verdict block in .issue-intake/verdict.md (there is no PR yet). Read its last line. `result: clean`: this step is done. Otherwise, for each verified finding and comment flag, fix it, or reject it with a one-line reason when it also happens on <stack base> or is outside the issue. Commit the fixes as a new commit and invoke the review again: it reruns against its earlier `reviewed:` SHA. Give the rerun each rejected item with its reason; it has a fresh agent judge them, and a rejection it overturns is a finding again. Stop at `result: clean` or after 3 runs; the first review is run 1. Keep the rejections that held, the still-open items, and the review's Questions for the PR body. Don't push.
+4. CI failed on <PR URL>:
+<failing checks>
 
-End: write `<the review's last result line> after <n> runs` as one line to .issue-intake/step-4, then print it as your last line: STEP 4 DONE: <the review's last result line> after <n> runs
-<ask rule>
-```
+Read each failure's log: `gh run view <run id> --log-failed`, with the run id from the link, or open the link for other CI. Fix the failures this branch causes, run the repo's checks, commit, and push. A failure that also happens on <pr base>, or that is flaky or from the CI infrastructure, is not yours: change no code for it. Either way, add what you found under ## Review in the PR body (`gh pr edit`).
 
-Step 5:
-
-```
-5. Run the repo's checks (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts). All must pass before you push. A check that also fails on <stack base> is not yours: name it in the PR body.
-6. Push and open a draft PR assigned to me: `gh pr create --draft --assignee @me --base <pr base>`. <pr note> Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Merge risk` (the `risk:` block from the last review, as is), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
-
-End: write the PR URL as one line to .issue-intake/step-5, then print it as your last line: STEP 5 DONE: <PR URL>
+End: write `pushed <short HEAD SHA>`, or `not ours: <reason>` when you changed nothing, as one line to .issue-intake/step-4, then print it as your last line: STEP 4 DONE: <the same line>
 <ask rule>
 ```
 
 ## 6. Report
 
-From the markers, `.issue-intake/verdict.md`, and `herdr-core read <name> --lines 300`. For each PR, run `gh pr checks <PR URL>` once and give its state: pass, fail (name the failing checks), or pending.
+From the markers, `.issue-intake/verdict.md`, `.issue-intake/ci`, and `herdr-core read <name> --lines 300`.
+
+Log every issue that ended in this run (finished, stuck, blocked, exited, failed), so later runs can show what each part of the flow catches: `intake log <worktree> <repo> <ID> <status>`. It appends one line built from the verdict and the markers to `~/.local/state/issue-intake/outcomes.jsonl`. Skipped issues are not logged. `intake stats` sums up every run so far, with each PR's live state and whether a reviewer requested changes.
 
 - Started: ID, mode, branch, worktree, name.
 - Still working: ID.
-- Finished: ID, verdict with its reason or link, and for a fix the commit, the review's result line, the overall merge risk from the PR body, the PR link, and CI. Order finished fixes by merge risk, highest first.
+- Finished: ID, verdict with its reason or link, and for a fix the commit, the review's result line, the overall merge risk from the PR body, the PR link, and CI (pass, fail with the failing checks, or pending, and the fix rounds it took). Order finished fixes by merge risk, highest first.
 - Stuck: ID, step, the screen's last lines.
 - Blocked or exited: ID, state, screen question or error. For a `needs info`, ask me to answer here, not in the session's terminal, so step 3 goes out with its marker.
 - Skipped: ID, reason.
