@@ -1,30 +1,32 @@
 # Code
 
+Apply these rules when writing code, writing worker specs and reviewing.
+
 ## Reuse
 
 - Search for an existing helper, type, schema, fixture or test util before writing one.
-- No helper unless reused or clearly needed.
-- Repeated literals: one constant.
+- Use existing types from the package that owns them.
+- Add a helper only when it is reused or clearly needed.
+- Put a repeated literal in one constant.
 - Merge near-identical code that differs only in data.
 
 ## Structure
 
-- Export only what another module imports. Check every new export before hand-back, in worker specs and reviews too.
-- No barrel files.
+- Export only what another module imports. Check every new export.
+- Don't add barrel files.
 - Inline single-use types.
 
 ## Naming
 
-- Named object params, also for callbacks.
-- Function names start with a verb.
-- Keep existing names; rename when meaning changes.
-- Use existing types from the owning package.
+- Pass function arguments as one named object, also for callbacks.
+- Start function names with a verb.
+- Keep existing names. Rename only when the meaning changes.
 
 ## Tests
 
-- Don't adopt worse prod patterns to suit tests or stories.
-- Don't add assertions for unrelated fields to existing tests.
+- Don't change production code to a worse pattern to suit tests or stories.
+- Don't add assertions on unrelated fields to existing tests.
 
 ## Comments
 
-- Only comments that explain a non-obvious why.
+- Write a comment only to explain a non-obvious why.
