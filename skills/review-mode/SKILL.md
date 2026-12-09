@@ -45,7 +45,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 
 ## 3. Verify
 
-- Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run.
+- Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run. A `model only` race and a `not run` tool go under **Questions**.
 - Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
 - These are questions for the author, not findings: list them under **Questions**. A failure the intent itself asks for that breaks only a stated safety fact or the verdict's claim. A result on an input the intent says nothing about (future-dated data when the intent covers past data, say).
 - Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
