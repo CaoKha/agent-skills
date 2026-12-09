@@ -10,7 +10,7 @@ Shared by every agent (Claude Code, pi). Adds to org policy and repo instruction
 
 - In `~/.agents/lessons/<topic>.md`. Read only the files that match the task.
 - This repo is public. Skills and lessons name nothing from work (org, repo, team, issue ID, label, path, symbol, email, machine): use placeholders (`acme/app`, `ABC-123`) or put the rule in `<topic>.local.md`, which git ignores.
-- When I correct my preferences or workflow: save the rule to the narrowest file, add it to the index, tell me "lesson saved: <file>".
+- When I state a rule for the future or correct how you work: save the rule to the narrowest file, add it to the index, tell me "lesson saved: <file>". Disagreeing with a suggestion is not a lesson.
 
 ## Skills
 

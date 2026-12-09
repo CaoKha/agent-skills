@@ -26,8 +26,6 @@ Prove each finding with a run against the real code: a failing test, a repro scr
 
 A finding without a command you ran and its output is not a finding. Leave out anything you did not run: style, naming, structure, and risks that need a future change to matter. No findings is a valid result.
 
-If your brief says `comments: yes`, also list comments the scope adds or changes that are not a license header, public API doc, behavior forced by code we can't change, an issue or RFC link, or `prettier-ignore`. For one that explains our own surprising code, name the symbol and the rename or extract that makes it unnecessary. Flag lint and type suppressions whose rule guards correctness. These need no run.
-
 Report, no preamble, at most 10 findings, most severe first. Trim output to the lines that show the failure.
 
 ```
@@ -38,4 +36,4 @@ got: <output>
 want: <what the intent requires>
 ```
 
-Then one line per safety fact: `safety: <fact> | level <n> | <proof or unproven>`. Then one line per risk axis: `risk: <axis> | <rating> | <reason>`. Then `cleared: <risk>: <why>` for each risk you checked and ruled out. Then the comment list if asked.
+Then one line per safety fact: `safety: <fact> | level <n> | <proof or unproven>`. Then one line per risk axis: `risk: <axis> | <rating> | <reason>`. Then `cleared: <risk>: <why>` for each risk you checked and ruled out.

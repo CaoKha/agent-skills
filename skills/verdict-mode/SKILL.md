@@ -45,24 +45,9 @@ Do them in order. Don't skip one.
 5. **Recommend** (`fix` only).
    - The smallest change at the root cause, not at the symptom. Name the data shape when logic is involved, and what to delete.
    - If two shapes are plausible, write each in two lines and pick the one where state has one owner and callers need to know least.
-   - Tier: `L` if it touches concurrency, retries, auth, money, data loss, a migration, a wire format or public API, or a contested design. Else `S` if it is ≤ ~50 changed lines in ≤ 2 files with no new state, type, or public API. Else `M`.
+   - Tier: from the tier table in `../lean-mode/SKILL.md`, next to this skill's folder.
    - Name the one fact the change will be safe because of.
    - Tier `L`: change the verdict to `needs info`. Keep `plan`, `done`, `tier`, and `safety`, and put the decision a human must approve in `reason`.
-
-## Token rules
-
-- Search, then read ranges. Stop reading once the verdict is settled.
-- Paste only the lines of output that show the failure.
-
-## Before you reply
-
-Check each line. Fix the block if any check fails.
-
-- Every field the verdict requires is filled (table below). No `<…>` left.
-- `fix` for a `bug` or `perf` has evidence `reproduced` or `traced`.
-- `fix` never has tier `L`.
-- `done` can pass or fail. "Works correctly" can't.
-- `plan` changes code at `cause`, not only where the symptom shows.
 
 ## Reply
 

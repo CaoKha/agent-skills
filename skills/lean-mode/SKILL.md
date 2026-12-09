@@ -21,7 +21,7 @@ Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes 
 
 ## 2. Build
 
-Before writing code, load the skill for each language the change touches, by file extension: `.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`. No skill for a language: go on without one. Then apply the items the change touches.
+Before writing code, load the skill for each language the change touches, by file extension: `.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`. No skill for a language: go on without one. Then apply the items the change touches. The repo's own rules and the conventions of the code around the change win over these items and the language skills; they fill the gaps.
 
 1. **Shape first.** Name the data shape before logic. A state machine over booleans that must agree, a union or table over a growing if/else chain, one owner per piece of state. Keep plain code when the shape is local and won't grow.
 2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need. Before writing a helper, type, schema, fixture or test util, search for one, and use types from the module that owns them. Put a repeated literal in one constant. Merge near-identical code that differs only in data.
@@ -64,7 +64,6 @@ Then commit the change and its test, unless the caller said not to.
 ## Token rules
 
 - Write the code yourself. A delegate re-reads everything you already read. Delegate only bulk reading whose conclusion is all you need (a wide search, a long log).
-- Read narrowly: search, then read the ranges you need. Don't re-read a file you just edited.
 - One experiment at a time is fine when running it settles a choice. No parallel prototypes or model panels unless the user asks. In tier L, sketch two shapes in text (types and signatures, about 20 lines each) and pick the one where state has one owner and callers need to know least.
 - No step-by-step narration.
 

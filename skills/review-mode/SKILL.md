@@ -20,7 +20,7 @@ Adversaries try to break the change. A finding survives only when a run proves i
 | --- | --- | --- |
 | S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write or edit the change in this session; else one fresh agent |
 | M | everything else | one fresh agent |
-| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or the user asks for multi-model | three fresh agents, models picked in section 2 |
+| L | a tier L trigger in the table of `<dir>/../lean-mode/SKILL.md`, or the user asks for multi-model | three fresh agents, models picked in section 2 |
 
 ## 2. Break
 
@@ -32,15 +32,15 @@ Adversaries try to break the change. A finding survives only when a run proves i
   - Only yours: your family list.
 - Tier S and M take the first model only. Tier L takes three.
 - Family lists, in order:
-  - Claude Code: `opus`, `sonnet`, `haiku`.
+  - Claude Code: `opus` at effort `xhigh`, `high`, `medium`.
   - Codex: `gpt-6.2-sol` at reasoning effort `xhigh`, `high`, `medium`.
   - pi: `opencode-go/deepseek-v4.1-flash`, `opencode-go/gpt-6-luna:xhigh`, `opencode-go/gpt-6-luna:max`.
 - Memory: each adversary takes about 1.5 GB with its test runs. Run `<dir>/scripts/free-mb.sh` and start at most (free MB − 2048) / 1536 adversaries at once, and at least one. Start each of the rest when an earlier one finishes, and say so under **Dropped**. Check again before the rerun's rejection judge; it waits for a running adversary to finish if free memory is under 3.5 GB.
 - Spawn the adversaries that fit in one message, in the background, each started in its own tree:
-  - On your agent, use its subagent tool. pi: `subagent` with `agent: adversary` and an explicit `model`. Claude Code: the Agent tool, with `model` for a family-list model. Codex has none: use `codex exec`.
-  - On another agent, run its CLI non-interactively: `claude -p`, `codex exec`, `pi -p`. A default model takes no model flag. A family-list model takes `claude --model <m>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`.
+  - On your agent, use its subagent tool. pi: `subagent` with `agent: adversary` and an explicit `model`. Claude Code: the Agent tool, with `model` and `effort` for a family-list model. Codex has none: use `codex exec`.
+  - On another agent, run its CLI non-interactively: `claude -p`, `codex exec`, `pi -p`. A default model takes no model flag. A family-list model takes `claude --model <m> --effort <e>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`.
 - An agent that fails to start (auth, quota): replace it with the next model of your family list, and say so under **Dropped**.
-- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, the worktree path, and `comments: yes` for exactly one adversary when you wrote the change. Don't paste the diff or file contents.
+- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, and the worktree path. Don't paste the diff or file contents.
 - Tier S without a subagent: follow `adversary.md` yourself.
 
 ## 3. Verify
@@ -78,7 +78,7 @@ When the caller rejects earlier findings with reasons, spawn one fresh agent (se
 
 ## 4. Comments
 
-Unless an adversary got `comments: yes`, audit the comments the scope adds or changes. Keep only: license headers, public API doc comments, behavior forced by code we can't change (vendor, platform, protocol), issue or RFC links for a constraint code can't express, and `prettier-ignore`. Flag everything else.
+Audit the comments the scope adds or changes yourself; adversaries don't. Keep only: license headers, public API doc comments, behavior forced by code we can't change (vendor, platform, protocol), issue or RFC links for a constraint code can't express, and `prettier-ignore`. Flag everything else.
 
 - A comment explaining our own surprising code: flag the symbol `MUST KILL` with the rename, extract, or type that makes the comment unnecessary.
 - `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `nolint`: look up the rule. If it guards correctness or safety, flag `MUST KILL`. Style-only rules pass.
@@ -90,7 +90,6 @@ When asked to triage PR or bot comments, judge each against the current tip, not
 
 ## Token rules
 
-- Read the diff first, then only the code it touches or calls. Search, then read ranges.
 - Pointers over content: refs and paths in briefs, never pasted code.
 - Trim every pasted output to the lines that show the failure.
 - No style, naming, or formatting findings.
