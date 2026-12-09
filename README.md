@@ -19,7 +19,7 @@ My user-scope agent skills, shared by Claude Code and pi.
 | `lean-mode` | Implements with shape first, smallest diff, a scripted slop check, and proof from a real run. |
 | `review-mode` | Rigorous review of a diff, PR, or stack: adversaries must prove each finding by a run. Reports, never fixes. |
 | `pstack-herdr` | Runs pstack seats as agents in herdr-core terminals. |
-| `formal-verification` | Model-checks a design with TLA+ and everystate. Copied unchanged from [mattzcarey/everystate](https://github.com/mattzcarey/everystate/tree/3217e0c9e1c12f4d2deca636c65895d94414af91/skills/formal-verification) at `3217e0c`, MIT. |
+| `formal-verification` | Model-checks a design with TLA+ and TLC under a memory cap. Inspired by pstack's create- and maintain-formal-verification-skill. |
 
 ## Issue flow
 
