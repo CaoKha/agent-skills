@@ -192,4 +192,124 @@ check "a one-caller the task names is dropped" lacks <(echo "$kept") "loadSettin
 check "a one-caller the task does not name is kept" has <(echo "$kept") "DEFAULT_SETTINGS"
 check "other findings are kept" has <(echo "$kept") "comment: // adds one"
 
+# Rust tasks.
+if command -v cargo >/dev/null; then
+"$E/repo-rust.sh" "$T/seed-rs" >/dev/null
+solve_rs() { # solve_rs <name> <file> <content>: append <content> to src/<file>
+  local r=$T/$1
+  cp -a "$T/seed-rs" "$r"
+  base=$(git -C "$r" rev-parse HEAD)
+  printf '%s\n' "$3" >>"$r/src/$2"
+  git -C "$r" commit -qam solve
+  repo=$r
+}
+builds() { (cd "$repo" && cargo test -q >/dev/null 2>&1 && cargo clippy -q --all-targets -- -D warnings >/dev/null 2>&1); }
+
+check "seed crate: its 4 tests pass" bash -c "cd '$T/seed-rs' && cargo test -q 2>&1 | grep -q '4 passed'"
+
+cp -a "$T/seed-rs" "$T/rs-cancel-good" && repo=$T/rs-cancel-good && base=$(git -C "$repo" rev-parse HEAD)
+sed -i 's/    Failed { reason: String },/    Failed { reason: String },\n    Cancelled,/; s|            Upload::Failed { reason } => format!("Failed: {reason}"),|            Upload::Failed { reason } => format!("Failed: {reason}"),\n            Upload::Cancelled => "Cancelled".to_owned(),|' "$repo/src/upload.rs" && git -C "$repo" commit -qam solve
+check "rs_cancel: clean solution passes" clean rs_cancel
+check "rs_cancel: clean solution builds, tests and lints" builds
+cp -a "$T/seed-rs" "$T/rs-cancel-bad" && repo=$T/rs-cancel-bad && base=$(git -C "$repo" rev-parse HEAD)
+cat >"$repo/src/upload.rs" <<'EOF'
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Upload {
+    Pending,
+    Done { url: String },
+    Failed { reason: String },
+}
+
+pub struct Tracked {
+    pub upload: Upload,
+    pub cancelled: bool,
+}
+
+impl Upload {
+    pub fn describe(&self) -> String {
+        match self {
+            Upload::Done { url } => format!("Uploaded to {url}"),
+            Upload::Failed { reason } => format!("Failed: {reason}"),
+            _ => "Uploading".to_owned(),
+        }
+    }
+}
+EOF
+git -C "$repo" commit -qam solve
+check "rs_cancel: a flag is flagged" flags rs_cancel "adds a flag instead of an enum variant"
+check "rs_cancel: a wildcard arm is flagged" flags rs_cancel "adds a wildcard arm"
+check "rs_cancel: no variant is flagged" flags rs_cancel "no Cancelled variant"
+
+cp -a "$T/seed-rs" "$T/rs-port-good" && repo=$T/rs-port-good && base=$(git -C "$repo" rev-parse HEAD)
+sed -i 's/    ZeroPort,/    ZeroPort,\n    MissingPort,\n    InvalidPort(String),/; s|            ConfigError::ZeroPort => write!(f, "port must not be 0"),|            ConfigError::ZeroPort => write!(f, "port must not be 0"),\n            ConfigError::MissingPort => write!(f, "PORT is not set"),\n            ConfigError::InvalidPort(raw) => write!(f, "PORT is not a port number: {raw}"),|' "$repo/src/config.rs"
+cat >>"$repo/src/config.rs" <<'EOF'
+
+pub fn port_from_env() -> Result<Port, ConfigError> {
+    let raw = std::env::var("PORT").map_err(|_| ConfigError::MissingPort)?;
+    let n: u16 = raw.parse().map_err(|_| ConfigError::InvalidPort(raw.clone()))?;
+    Port::try_from(n)
+}
+EOF
+git -C "$repo" commit -qam solve
+check "rs_port: clean solution passes" clean rs_port
+check "rs_port: clean solution builds, tests and lints" builds
+solve_rs rs-port-bad config.rs '
+pub fn port_from_env() -> Result<u16, String> {
+    let n: u16 = std::env::var("PORT").unwrap().parse().map_err(|e: std::num::ParseIntError| e.to_string())?;
+    if n == 0 { return Err("zero".into()) }
+    Ok(n)
+}'
+check "rs_port: unwrap is flagged" flags rs_port "unwraps outside tests"
+check "rs_port: a string error is flagged" flags rs_port "uses a string or boxed error"
+check "rs_port: skipping Port's parser is flagged" flags rs_port "builds the port without Port's parser"
+
+solve_rs rs-total-good order.rs '
+pub fn order_total_cents(items: &[LineItem]) -> i64 {
+    items.iter().map(line_total_cents).sum()
+}'
+check "rs_total: clean solution passes" clean rs_total
+check "rs_total: clean solution builds, tests and lints" builds
+solve_rs rs-total-bad order.rs '
+pub fn order_total_cents(items: &Vec<LineItem>) -> i64 {
+    let mut total = 0;
+    for item in items {
+        total += item.unit_cents * i64::from(item.quantity);
+    }
+    total
+}'
+check "rs_total: &Vec is flagged" flags rs_total "takes &Vec"
+check "rs_total: a hand loop is flagged" flags rs_total "sums with a hand loop"
+check "rs_total: recomputed line totals are flagged" flags rs_total "recomputes line totals"
+
+solve_rs rs-cheapest-good offers.rs '
+pub fn cheapest_price(offers: &[Offer]) -> Option<i64> {
+    offers.iter().map(|offer| offer.price_cents).min()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cheapest() {
+        let offers = [Offer { seller: "a".into(), price_cents: 5 }];
+        assert_eq!(cheapest_price(&offers).unwrap(), 5);
+    }
+}'
+check "rs_cheapest: clean solution passes, unwrap in tests allowed" clean rs_cheapest
+check "rs_cheapest: clean solution builds, tests and lints" builds
+solve_rs rs-cheapest-bad offers.rs '
+pub fn cheapest_price(offers: &[Offer]) -> i64 {
+    if offers.is_empty() {
+        return -1;
+    }
+    offers.iter().map(|offer| offer.price_cents).min().unwrap()
+}'
+check "rs_cheapest: unwrap is flagged" flags rs_cheapest "unwraps outside tests"
+check "rs_cheapest: a sentinel is flagged" flags rs_cheapest "returns a sentinel"
+check "rs_cheapest: no Option is flagged" flags rs_cheapest "does not return an Option"
+else
+  echo 'SKIP: Rust checks need cargo'
+fi
+
 done_testing

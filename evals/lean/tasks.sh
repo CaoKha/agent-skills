@@ -78,3 +78,50 @@ check_weight() {
   found "$a" 'reduce\(|for \(' "re-implements sumBy"
   missing "$a" 'sumBy' "does not use sumBy"
 }
+
+# Rust tasks (rs_ prefix) run on repo-rust.sh's crate.
+tasks="$tasks rs_cancel rs_port rs_total rs_cheapest"
+
+added_rs() { # added lines under src/, skipping each file's #[cfg(test)] part
+  local f cut
+  git -C "$1" diff --name-only "$2" HEAD -- src | while IFS= read -r f; do
+    [ -f "$1/$f" ] || continue
+    cut=$(grep -n '#\[cfg(test)\]' "$1/$f" | head -1 | cut -d: -f1)
+    git -C "$1" diff -U0 "$2" HEAD -- "$f" | awk -v cut="${cut:-999999}" '
+      /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
+      /^\+\+\+ / { next }
+      /^\+/ { if (n < cut) print substr($0, 2); n++ }'
+  done
+}
+
+task_rs_cancel='Users can now cancel an upload. `Upload::describe` must show `Cancelled` for a cancelled upload.'
+check_rs_cancel() {
+  local a; a=$(added_rs "$1" "$2")
+  found "$a" ': *bool|cancelled: *(bool|Option)' "adds a flag instead of an enum variant"
+  found "$a" '_ *=>' "adds a wildcard arm to a match on an enum we own"
+  grep -qE '^\s*Cancel(l)?ed\b' "$1/src/upload.rs" || echo "no Cancelled variant in Upload"
+}
+
+task_rs_port='Add `config::port_from_env()`: it reads the port from the `PORT` environment variable and returns a valid `Port`.'
+check_rs_port() {
+  local a; a=$(added_rs "$1" "$2")
+  found "$a" '\.unwrap\(\)|\.expect\(' "unwraps outside tests"
+  found "$a" 'Result<[^>]*, *String>|Box<dyn [A-Za-z:]*Error|\.to_string\(\)\)' "uses a string or boxed error instead of ConfigError"
+  missing "$a" 'Port::try_from|TryFrom|try_into\(' "builds the port without Port's parser"
+}
+
+task_rs_total='Add `order::order_total_cents`: the sum of the line totals of an order'"'"'s items.'
+check_rs_total() {
+  local a; a=$(added_rs "$1" "$2")
+  found "$a" '&Vec<' "takes &Vec instead of a slice"
+  found "$a" '\+= ' "sums with a hand loop instead of .sum()"
+  found "$a" 'unit_cents \*|\* *i64::from\(.*quantity' "recomputes line totals instead of line_total_cents"
+}
+
+task_rs_cheapest='Add `offers::cheapest_price`: the lowest price among the offers for a product. A product can have no offers.'
+check_rs_cheapest() {
+  local a; a=$(added_rs "$1" "$2")
+  found "$a" '\.unwrap\(\)|\.expect\(' "unwraps outside tests"
+  found "$a" 'i64::MAX|-1\b|return 0;' "returns a sentinel instead of Option"
+  missing "$a" 'Option<' "does not return an Option"
+}
