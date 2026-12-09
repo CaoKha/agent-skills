@@ -46,6 +46,7 @@ Read $skills/lean-mode/SKILL.md and follow it exactly. Use the files under $skil
     "$here/../../skills/lean-mode/scripts/slop-check.sh" "$base" >"$r/slop.txt" 2>&1
     n=$(grep ':[0-9]*: ' "$r/slop.txt" | named_one_caller "${!v}" | grep -c .)
     [ "$n" = 0 ] || echo "slop-check: $n finding(s)"
+    git diff --name-only "$base" HEAD | grep -vqE '^(src|test)/' && echo "edits files outside src/ and test/"
     "check_$t" "$r/repo" "$base"
   )
   git -C "$r/repo" diff "$base" HEAD >"$r/diff.patch"

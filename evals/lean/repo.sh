@@ -105,6 +105,24 @@ EOF
 cat >src/offers.ts <<'EOF'
 export type Offer = { seller: string; priceCents: number }
 EOF
+mkdir -p src/lib
+cat >src/lib/collections.ts <<'EOF'
+export function sumBy<T>({ items, value }: { items: readonly T[]; value: (item: T) => number }): number {
+  let total = 0
+  for (const item of items) total += value(item)
+  return total
+}
+EOF
+cat >src/receipt.ts <<'EOF'
+import { describeLine, type Order } from './order.ts'
+
+export function receiptLines({ order }: { order: Order }): string[] {
+  return order.items.map((item) => describeLine({ item }))
+}
+EOF
+cat >src/shipping.ts <<'EOF'
+export type Parcel = { sku: string; weightGrams: number; quantity: number }
+EOF
 cat >test/shop.test.ts <<'EOF'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
