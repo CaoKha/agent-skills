@@ -66,6 +66,14 @@ pi mcp list
 
 Don't use `npx ctx7 setup --pi`: it writes a `context7-mcp` skill into `~/.agents/skills` and adds a rule to `~/.pi/agent/AGENTS.md`, which links to this repo's `AGENTS.md`.
 
+Codex: add this to `~/.codex/config.toml` (`$CODEX_HOME/config.toml` when it is set), then start a new session:
+
+```toml
+[mcp_servers.context7]
+url = "https://mcp.context7.com/mcp"
+http_headers = { "Authorization" = "Bearer <api-key>" }
+```
+
 Other clients: point them at `https://mcp.context7.com/mcp` with the header `Authorization: Bearer <api-key>` (free key at context7.com/dashboard).
 
 issue-intake's control flow is code: `skills/issue-intake/scripts/intake.sh` runs each session as a state machine (verdict, overlap, fix, verify, CI, CI fix), and the agent only picks issues, relays my answers, and reports. Its messages are templates in `scripts/messages/`.
