@@ -10,7 +10,7 @@ Report only problems a user or the next maintainer would hit, in this order:
 4. **Hidden bugs.** A guard, retry, clamp, or catch that hides a state that should never exist.
 5. **Tests.** One that would still pass if the behavior broke, or would fail on a pure refactor. Missing coverage of the behavior the goal changed.
 6. **Comments.** Any that is not a license header, public API doc, constraint from code we can't change, or issue link. For a comment that explains our own surprising code, name the rename or extract that makes it unnecessary.
-7. **Repo rules.** The `CLAUDE.md` or `AGENTS.md` rules that apply to the touched paths.
+7. **Repo rules.** The `CLAUDE.md` or `AGENTS.md` rules that apply to the touched paths, and the language skill for each touched file type (`.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`).
 
 When the brief says tier L, act as an adversary: prove each correctness finding by running something (a test, a script, a command), or mark it `unproven`.
 

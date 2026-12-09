@@ -21,17 +21,17 @@ Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes 
 
 ## 2. Build
 
-Apply the items the change touches.
+Before writing code, load the skill for each language the change touches, by file extension: `.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`. No skill for a language: go on without one. Then apply the items the change touches.
 
 1. **Shape first.** Name the data shape before logic. A state machine over booleans that must agree, a union or table over a growing if/else chain, one owner per piece of state. Keep plain code when the shape is local and won't grow.
-2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need.
+2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need. Before writing a helper, type, schema, fixture or test util, search for one, and use types from the module that owns them. Put a repeated literal in one constant. Merge near-identical code that differs only in data.
 3. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
 4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters (parse, don't validate). Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
-5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies.
+5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies. Export only what another module imports. Keep existing names unless the meaning changes.
 6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault. Every shipped line traces to evidence: when evidence refutes a hypothesis, revert what it motivated.
 7. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.
-8. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change.
-9. **Refactors.** Pin current behavior first (characterization test, snapshot, or output diff), then move structure. Migrate every caller and delete the old API in the same change: no shims, no parallel old and new paths. Revert a reshape that doesn't lower reader load.
+8. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change. Don't bend production code into a worse pattern to suit tests or stories. Don't add assertions on unrelated fields to existing tests.
+9. **Refactors.** Pin current behavior first (characterization test, snapshot, or output diff), then move structure. Say why before deleting a test or an assertion. Migrate every caller and delete the old API in the same change: no shims, no parallel old and new paths. Revert a reshape that doesn't lower reader load.
 
 ## 3. Prove
 
