@@ -1,4 +1,4 @@
-Review the brief's diff, or `git diff <base>` plus untracked files from `git status --short`. Read touched code, callees, and neighboring code where needed, and stop once you can judge. Edit nothing. Report only problems a user or the next maintainer would hit.
+Review the brief's diff, or `git diff <base>` plus untracked files from `git status --short`. Read touched code, callees, and neighboring code where needed, and stop once you can judge. Edit nothing. Report every problem that could cause wrong behavior, a failing test, a misleading result, or extra work for the next maintainer; omit only pure style.
 
 In `structure only`, skip items 1, 4, and 5, run nothing, and stop at touched code. The bug review covers behavior.
 
@@ -11,6 +11,6 @@ In `structure only`, skip items 1, 4, and 5, run nothing, and stop at touched co
 7. **Inventory.** Check new functions, types, constants, components, fixtures, and files for existing equivalents. Cite reuse at `file:line`. Leave caller counts to `slop-check.sh`.
 8. **Altitude.** Check that each addition fits the layer and abstraction level of adjacent code.
 
-In a full tier L review, run a test, script, or command for each correctness finding or mark it `unproven`. Skip nits and findings already reported by `slop-check.sh`. A simplification is a finding only as a concrete edit with the lines it saves; a pure preference is not. For each flagged pattern, include every instance in scope, across the stack if applicable.
+In a full tier L review, run a test, script, or command for each correctness finding or mark it `unproven`. Skip findings already reported by `slop-check.sh`. A simplification is a finding only as a concrete edit with the lines it saves; a pure preference is not. For each flagged pattern, include every instance in scope, across the stack if applicable.
 
 Open every cited line. Return every finding, most severe first, each as `file:line: problem. fix.` in one or two lines, or `no findings`.
