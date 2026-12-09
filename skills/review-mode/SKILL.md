@@ -16,7 +16,7 @@ Report verified failures and what makes the change safe to merge. Open each cite
 
 | Tier | When | Adversaries |
 | --- | --- | --- |
-| S | ≤ ~100 changed lines, none of the L triggers | you, if you did not write or edit the change in this session; else one fresh agent |
+| S | tier S in the table of `<dir>/../lean-mode/SKILL.md` | you, if you did not write or edit the change in this session; else one fresh agent |
 | M | everything else | one fresh agent |
 | L | a tier L trigger in the table of `<dir>/../lean-mode/SKILL.md`, or the user asks for multi-model | three fresh agents, models picked in section 2 |
 
