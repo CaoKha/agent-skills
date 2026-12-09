@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
 # Usage: tlc.sh [TLC options] Spec.tla
 # Overrides: TLA2TOOLS_JAR, TLC_MEM_MB, TLC_WORKERS.
+# Without TLA2TOOLS_JAR, uses ~/.local/share/tlaplus/tla2tools.jar if present, else nix.
 set -euo pipefail
 
+default_jar=${XDG_DATA_HOME:-$HOME/.local/share}/tlaplus/tla2tools.jar
 command -v java >/dev/null || { echo 'tlc: java is required' >&2; exit 2; }
 if [[ ${TLA2TOOLS_JAR+x} ]]; then
   jar=$TLA2TOOLS_JAR
+elif [[ -f $default_jar ]]; then
+  jar=$default_jar
 elif command -v nix >/dev/null; then
   store_path=$(nix build --no-link --print-out-paths nixpkgs#tlaplus) || exit 2
   jar=$store_path/share/java/tla2tools.jar
 else
-  echo 'tlc: set TLA2TOOLS_JAR to a tla2tools.jar from github.com/tlaplus/tlaplus/releases' >&2
+  echo "tlc: put tla2tools.jar from github.com/tlaplus/tlaplus/releases at $default_jar, or set TLA2TOOLS_JAR" >&2
   exit 2
 fi
 [[ -f $jar && -r $jar ]] || { echo "tlc: cannot read jar: $jar" >&2; exit 2; }
