@@ -15,7 +15,7 @@ Print three lines before you edit anything: `goal:`, `change:` (the smallest cha
 | --- | --- | --- |
 | S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` + self-check |
 | M | everything else | `slop-check.sh` + one reviewer |
-| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or two failed fixes | two shape sketches first, then the reviewer in adversary mode |
+| L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or two failed fixes | two shape sketches first, then the reviewer in adversary mode for a full review |
 
 Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes that share one premise fail (write the premise down and test it directly before a third fix).
 
@@ -44,8 +44,8 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 ## 4. Check the diff
 
 - Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
-- Tier S: check your own diff against items 2 to 4 (Shape, Surplus, Hidden bugs) of `<dir>/reviewer.md`. The script can't see those.
-- When review-mode runs next, skip the reviewer below: review-mode replaces it.
+- Tier S: check your own diff against items 2 to 4 (Shape, Surplus, Hidden bugs) of `<dir>/reviewer.md`.
+- When review-mode runs next, the M or L reviewer still runs. Put `structure only` in its brief and use the same scope if you self-review. Review-mode does the bug hunt.
 - Tier M and L: run `<dir>/scripts/wait-free-mb.sh 3584 9` first, with a 10 min command timeout. It waits for other agents' tasks to free memory. Exit 1: run it again, at most 3 runs in all. Still under 3.5 GB after the third: review the diff yourself against `<dir>/reviewer.md` and say so in the reply. Otherwise start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
@@ -56,7 +56,7 @@ Don't commit until every line holds:
 - `done` passes, and its output is in your reply.
 - The repo's test, lint, and typecheck commands pass (from AGENTS.md, CLAUDE.md, or the package scripts). A failure that also happens on the base is named, not hidden.
 - `slop-check.sh` is clean, or each remaining finding has a one-line reason.
-- The tier's review ran: S self-check, M or L reviewer (self-review only when the memory wait ran out), or review-mode next.
+- The tier's review ran: S self-check, M or L reviewer (`structure only` when review-mode runs next; self-review only when the memory wait ran out).
 - The diff holds nothing the goal didn't need: no debug output, unrelated edits, or new files you didn't mean to add.
 
 Then commit the change and its test, unless the caller said not to.

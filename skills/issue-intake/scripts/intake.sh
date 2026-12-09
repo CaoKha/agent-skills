@@ -360,7 +360,7 @@ send_fix() {
   [ -s "$dir/approval" ] &&
     approval_line="Approved: $(cat "$dir/approval"). First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason."
   if [ "$review" != none ]; then
-    lean_note="Skip lean-mode's own reviewer; the review below replaces it. Still run its slop check. "
+    lean_note="At tier M or L, run lean-mode's reviewer with 'structure only' in its brief. The review below does the bug hunt. Still run the slop check. "
     review_done=", the $review review ended in result: clean or ran 3 times"
     review_item=$(fill review review="$review" stack_base="$stack_base")
     outcome="<the review's last result line> after <n> runs"

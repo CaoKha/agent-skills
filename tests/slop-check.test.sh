@@ -9,17 +9,41 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT
 
 git init -q -b main "$T/r"
 cd "$T/r" || exit 1
-printf 'export const a = 1 // old comment\n' >a.ts
+printf 'export const a = 1 // old comment\nexport type BaseType = number\n' >a.ts
 git add a.ts && git commit -q -m base
 base=$(git rev-parse HEAD)
 
 run "$S" "$base"
 check "no change is clean" equals "$rc" 0
 
-printf 'export const b = 2\nexport function f(x: number) { return x }\n' >b.ts
+cat >b.ts <<'EOF'
+import { a as imported } from './a'
+import {
+  type BaseType,
+} from './a'
+export { a as alias } from './a'
+export * from './a'
+export const b = 2
+export function f<T>(value: T) { return value }
+f(b)
+EOF
 git add b.ts && git commit -q -m clean
+printf "import { b, f } from './b'\nf({\n  b,\n})\n" >uses.ts
+cat >checks.rs <<'EOF'
+pub use crate::somewhere::forwarded;
+#[tokio::test(
+    flavor = "current_thread"
+)]
+async fn checks_behavior() {}
+EOF
+printf 'export default function Page() {}\n' >page.ts
 run "$S" "$base"
 check "clean code is clean" equals "$rc" 0
+check "skips imports and re-exports" lacks <(echo "$out") "b.ts:"
+check "skips a type-only import member" lacks <(echo "$out") "one-caller: BaseType"
+check "skips Rust test names and re-exports" lacks <(echo "$out") "checks.rs:"
+check "skips default exports" lacks <(echo "$out") "page.ts:"
+check "skips symbols with two uses" lacks <(echo "$out") "one-caller:"
 
 cat >c.ts <<'EOF'
 // explains the next line
@@ -33,6 +57,39 @@ EOF
 git add c.ts
 printf 'def g():\n    # why\n    return 1  # noqa\n' >d.py
 printf '# Notes\n<!-- not checked in markdown -->\n' >e.md
+printf 'export function helperOne(n: number) { return n + 1 }\n' >helper.ts
+printf 'export function helperTwo(n: number) { return n + 2 }\n' >h2.ts
+cat >main.ts <<'EOF'
+import { helperOne } from './helper'
+import {
+  helperTwo
+} from './h2'
+export { helperOne } from './helper'
+export {
+  helperTwo as forwarded,
+} from './h2'
+helperOne(helperTwo(1))
+EOF
+cat >main.rs <<'EOF'
+mod a {
+    pub fn rust_one() {}
+    pub fn rust_after_nested() {}
+    pub mod b {
+        pub fn rust_nested() {}
+    }
+}
+use a::rust_one;
+use a::{
+    b::{rust_nested},
+    rust_after_nested
+};
+fn main() {
+    rust_one();
+    rust_nested();
+    rust_after_nested();
+}
+EOF
+printf 'export function utfPathName() {}\nutfPathName()\n' >café.ts
 run "$S" "$base"
 check "slop exits 1" equals "$rc" 1
 check "finds a comment" has <(echo "$out") "c.ts:1: comment:"
@@ -46,10 +103,22 @@ check "sees untracked files" has <(echo "$out") "d.py:2: comment:"
 check "finds a noqa" has <(echo "$out") "d.py:3: suppression:"
 check "skips markdown" lacks <(echo "$out") "e.md"
 check "skips lines already on the base" lacks <(echo "$out") "a.ts"
-check "counts the findings" has <(echo "$out") "slop-check: 9 finding(s)"
+check "flags a symbol with one use" has <(echo "$out") "c.ts:2: one-caller: x (1 use)"
+check "flags a symbol with zero uses" has <(echo "$out") "c.ts:6: one-caller: y (0 uses)"
+check "skips Rust main" lacks <(echo "$out") "one-caller: main ("
+check "ignores a single-line import and re-export" has <(echo "$out") "helper.ts:1: one-caller: helperOne (1 use)"
+check "ignores a multi-line import without a trailing comma and re-export" has <(echo "$out") "h2.ts:1: one-caller: helperTwo (1 use)"
+check "ignores a Rust use" has <(echo "$out") "main.rs:2: one-caller: rust_one (1 use)"
+check "ignores a nested Rust use member" has <(echo "$out") "one-caller: rust_nested (1 use)"
+check "ignores a Rust use member after a nested group" has <(echo "$out") "one-caller: rust_after_nested (1 use)"
+check "flags an untracked non-ASCII path" has <(echo "$out") "café.ts:1: one-caller: utfPathName (1 use)"
+check "counts the findings" has <(echo "$out") "slop-check: 17 finding(s)"
 
+git add -- café.ts
+run "$S" "$base"
+check "flags a tracked non-ASCII path" has <(echo "$out") "café.ts:1: one-caller: utfPathName (1 use)"
 run env SLOP_CHECK_LIMIT=2 "$S" "$base"
-check "caps the listing" has <(echo "$out") "... 7 more"
+check "caps the listing" has <(echo "$out") "... 15 more"
 
 run "$S" no-such-ref
 check "an unknown base is an error" equals "$rc" 2
