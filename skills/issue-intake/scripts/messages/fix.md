@@ -5,7 +5,7 @@
 - Reuse an existing fix commit on this branch or implement with lean-mode and the repo's AGENTS.md or CLAUDE.md. Use {{stack_base}} as diff base for the slop check. {{lean_note}}Commit as `{{prefix}}(<scope>): <subject>`. Scope is the top-level module or folder (omit for several). Use an imperative subject under 60 characters.
 {{review_item}}
 - Push after the repo's test, lint, and typecheck commands pass. Name failures that also occur on {{stack_base}} in the PR body.
-- Open with `gh pr create --draft --assignee @me --base {{pr_base}}`. {{pr_note}}Use the commit title format (`{{prefix}}(<scope>): <subject>`). Body under 40 lines, omitting empty sections: `## Why` (now, want, cause), `## What changed`, `## Verification` (trimmed failing-before and passing-after repro), `## Merge risk` (last `risk:` block verbatim), `## Review` (runs, fixed and open findings, upheld rejections, questions), then `{{closes}}`. Leave CI polling to the driver.
+- Open with `gh pr create --draft --assignee @me --base {{pr_base}}`. {{pr_note}}Use the commit title format (`{{prefix}}(<scope>): <subject>`). Keep the body short enough to scan, omitting empty sections: `## Why` (now, want, cause), `## What changed`, `## Verification` (trimmed failing-before and passing-after repro), `## Merge risk` (last `risk:` block verbatim), `## Review` (runs, fixed and open findings, upheld rejections, questions), then `{{closes}}`. Leave CI polling to the driver.
 
 The driver reports this step stuck after 90 min and checks the PR against your marker.
 

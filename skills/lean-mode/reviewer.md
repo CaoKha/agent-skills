@@ -13,4 +13,4 @@ In `structure only`, skip items 1, 4, and 5, run nothing, and stop at touched co
 
 In a full tier L review, run a test, script, or command for each correctness finding or mark it `unproven`. Skip nits and findings already reported by `slop-check.sh`. A simplification is a finding only as a concrete edit with the lines it saves; a pure preference is not. For each flagged pattern, include every instance in scope, across the stack if applicable.
 
-Open every cited line. Return up to 10 findings, most severe first, each as `file:line: problem. fix.` in one or two lines, or `no findings`.
+Open every cited line. Return every finding, most severe first, each as `file:line: problem. fix.` in one or two lines, or `no findings`.

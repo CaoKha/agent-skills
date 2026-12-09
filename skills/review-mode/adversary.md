@@ -28,7 +28,7 @@ Rate each axis independently with a `file:line` or caller count. Rate complexity
 
 Keep only findings you proved with a real-code run. For a design, probe the current tree or use a prototype. Open each cited line. Keep repros in `review-repro/` for the reviewer to rerun. Skip style, naming, structure, and risks that require a future change. No findings is a valid result.
 
-Return up to 10 findings, most severe first, with trimmed output:
+Return every proven finding, most severe first, with trimmed output:
 
 ```
 ### <title>
