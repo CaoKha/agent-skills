@@ -82,6 +82,7 @@ issue-intake's control flow is code: `skills/issue-intake/scripts/intake.sh` run
 
 - Add or edit a skill in `~/.agents/skills/<name>/SKILL.md`, then run `sync-skills.sh`.
 - After changing a script or a message template, run `tests/run.sh`. Each test runs the real script against throwaway git repos with fake `gh` and `herdr-core`.
+- After editing verdict-mode or lean-mode's tier table, run `evals/verdict/run.sh`. It runs real `claude -p` sessions on seven seeded issues with known verdicts (fix, don't fix, already fixed, needs info twice, in progress, and a money fix that must be tier L) and prints a score. Add a case when a session gets a verdict wrong.
 - Before adding or cutting a step of the issue flow, run `skills/issue-intake/scripts/intake.sh stats` over 20 or more issues: CI passing first time, review results, PRs a reviewer sent back, and the problems sessions reported. Change what the numbers point at, not what feels slow.
 - On other machines: `git -C ~/.agents pull && ~/.agents/sync-skills.sh`.
 - Restart Claude Code and pi to pick up new skills.

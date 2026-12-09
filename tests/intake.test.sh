@@ -133,11 +133,15 @@ check "needs info asks me" equals "$rc" 9
 check "with the verdict's reason" equals "$out" "question: needs info: which API version?"
 next d
 check "a repeated question is logged once" equals "$(jq -s '[.[] | select(.id == "D" and .status == "blocked")] | length' "$ISSUE_INTAKE_LOG")" 1
-printf 'use v2 & keep \\1 literal\n' >"$T/answer"
+printf 'use v2 & keep \\1 {{base}} literal\n' >"$T/answer"
 run "$S" answer "$T/wt-d" "$T/answer"
+check "an answer to needs info reruns the verdict, not the fix" equals "$(state d)" verdict
+check "and sends no fix step" test ! -e "$T/wt-d/.issue-intake/msg-3.md"
+check "the verdict rerun carries the answer literally" has "$FAKE/sent" 'use v2 & keep \1 {{base}} literal'
+check "and fills its placeholders" has "$T/wt-d/.issue-intake/msg-2b.md" "verdict-mode on origin/main"
+verdict d fix src/d.ts "approved: use v2"
 next d
-check "approval sends step 3" equals "$(state d)" fix
-check "approval text stays literal" has "$T/wt-d/.issue-intake/msg-3.md" 'Approved: use v2 & keep \1 literal.'
+check "a fix verdict after the answer sends step 3" equals "$(state d)" fix
 aged d 3
 echo "Which database should the test use?" >"$T/wt-d/.issue-intake/question"
 next d
@@ -146,6 +150,18 @@ printf 'the test database\n' >"$T/answer"
 run "$S" answer "$T/wt-d" "$T/answer"
 check "an answer goes to the session" has "$FAKE/sent" "the test database"
 check "and clears the question" test ! -e "$T/wt-d/.issue-intake/question"
+
+# Needs info, and my answer says not to fix.
+launch i fix review-mode
+verdict i "needs info" src/i.ts "is case-insensitive matching intended?"
+next i
+printf "don't fix: it is intended\n" >"$T/answer"
+run "$S" answer "$T/wt-i" "$T/answer"
+check "a don't-fix answer sends no fix step" test ! -e "$T/wt-i/.issue-intake/msg-3.md"
+verdict i "don't fix" src/i.ts "owner: intended"
+next i
+check "and the rerun verdict ends the issue" equals "$(state i)" done:finished
+check "without a fix step" test ! -e "$T/wt-i/.issue-intake/msg-3.md"
 
 # Overlap: f shares a file with e, which started earlier in the same run.
 launch e fix review-mode
@@ -175,12 +191,12 @@ check "naming each mismatch" equals "$out" "failed: failed: marker SHA '0000000'
 # Report and stats.
 rm "$T/wt-g/.issue-intake/sent-3"
 run "$S" report "$T/repo" r1
-check "report lists every session of the run" equals "$(wc -l <<<"$out" | tr -d ' ')" 7
+check "report lists every session of the run" equals "$(wc -l <<<"$out" | tr -d ' ')" 8
 check "report omits unfinished steps from minutes" equals "$(jq -c 'select(.id == "D") | .minutes | keys' <<<"$out")" '["2"]'
 check "report omits markers without a send time" equals "$(jq -c 'select(.id == "G") | .minutes | keys' <<<"$out")" '["2"]'
 run "$S" stats
-check "stats counts each ended issue once" equals "$(jq .issues <<<"$out")" 5
-check "stats counts finished issues" equals "$(jq .status.finished <<<"$out")" 3
+check "stats counts each ended issue once" equals "$(jq .issues <<<"$out")" 6
+check "stats counts finished issues" equals "$(jq .status.finished <<<"$out")" 4
 
 cat >"$T/timing-outcomes.jsonl" <<'EOF'
 {"repo":"acme/app","id":"A","minutes":{"2":100,"4":100}}

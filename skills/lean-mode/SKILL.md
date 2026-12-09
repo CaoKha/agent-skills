@@ -9,7 +9,7 @@ Set the goal, smallest change, pass/fail done check, and the lowest tier that fi
 
 | Tier | When | Review |
 | --- | --- | --- |
-| S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API | `slop-check.sh` + self-check |
+| S | ≤ ~50 changed lines, ≤ 2 files, no new state, type, or public API, none of the L triggers | `slop-check.sh` + self-check |
 | M | everything else | `slop-check.sh` + one reviewer |
 | L | concurrency, retries, auth, money, data loss, migration, wire format or public API, contested design, or two failed fixes | two shape sketches first, then the reviewer in adversary mode for a full review |
 

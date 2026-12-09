@@ -1,4 +1,3 @@
-{{approval_line}}
 {{overlap_note}}
 3. Open a draft PR for the verdict in .issue-intake/verdict.md. Done when fix and regression test are committed{{review_done}}, repo checks pass, and the draft is open.
 

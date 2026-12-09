@@ -282,7 +282,11 @@ report() {
 answer() {
   local wt=$1 file=$2 dir=$1/$state_dir
   case $(cat "$dir/state") in
-    asked) cp "$file" "$dir/approval"; echo "approved: call next" ;;
+    asked)
+      fill reverdict base="$(cfg base)" ask_rule="$(<"$msgs/ask-rule.md")" answer="$(cat "$file")" >"$dir/msg-2b.md"
+      "$self" send "$(cfg name)" "$wt" 2 "$dir/msg-2b.md" >/dev/null
+      echo verdict >"$dir/state"
+      echo "answered: verdict rerun with the answer, call next" ;;
     overlap) head -1 "$file" >"$dir/base-choice"; echo "base chosen: call next" ;;
     *) $hc send "$(cfg name)" "$(cat "$file")" >/dev/null; rm -f "$dir/question"; echo "answered: call next" ;;
   esac
@@ -363,10 +367,8 @@ choose_base() { # reads overlap output; sets stack_base, pr_base, overlap_note, 
 }
 
 send_fix() {
-  local review approval_line= lean_note= review_scope='' review_done= review_item= outcome="no review"
+  local review lean_note= review_scope='' review_done= review_item= outcome="no review"
   review=$(cfg review)
-  [ -s "$dir/approval" ] &&
-    approval_line="Approved: $(cat "$dir/approval"). First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason."
   if [ "$review" != none ]; then
     if [ "$review" = review-mode ]; then
       lean_note="At tier M or L, run lean-mode's reviewer with 'structure only' in its brief. The review below does the bug hunt. Still run the slop check. "
@@ -379,7 +381,7 @@ send_fix() {
   fill fix review_done="$review_done" lean_note="$lean_note" review_item="$review_item" outcome="$outcome" \
     stack_base="$stack_base" pr_base="$pr_base" prefix="$(cfg prefix)" closes="$(cfg closes)" \
     ask_rule="$(<"$msgs/ask-rule.md")" pr_note="$pr_note" overlap_note="$overlap_note" \
-    approval_line="$approval_line" >"$dir/msg-3.md"
+    >"$dir/msg-3.md"
   "$self" send "$(cfg name)" "$wt" 3 "$dir/msg-3.md" >/dev/null
 }
 
@@ -403,7 +405,7 @@ next() {
           *) finish finished 0 "$marker" ;;
         esac ;;
       asked)
-        [ -s "$dir/approval" ] && echo overlap >"$dir/state" || ask "needs info: $(vfield reason)" ;;
+        ask "needs info: $(vfield reason)" ;;
       overlap)
         out=$("$self" overlap "$(cfg repo_dir)" "$wt") || finish failed 1 "overlap check failed: $out"
         choose_base "$out"

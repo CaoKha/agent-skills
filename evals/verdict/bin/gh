@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Fake gh for the eval: PRs come from $CASE/prs.tsv (number, title, branch, state, date).
+tsv=$CASE/prs.tsv
+case "$1 $2" in
+  "pr list")
+    if [[ " $* " == *" --json "* ]]; then
+      jq -Rn '[inputs | split("\t") | {number: (.[0]|tonumber), title: .[1], headRefName: .[2], state: .[3], createdAt: .[4], url: ("https://github.com/acme/shop/pull/" + .[0])}]' <"$tsv"
+    else cat "$tsv"; fi ;;
+  "pr view")
+    n=${3#\#}; line=$(awk -F'\t' -v n="$n" '$1==n' "$tsv")
+    [ -n "$line" ] || { echo "no pull requests found for $3" >&2; exit 1; }
+    IFS=$'\t' read -r num title branch state date <<<"$line"
+    if [[ " $* " == *" --json "* ]]; then
+      jq -n --arg t "$title" --arg b "$branch" --arg s "$state" --argjson n "$num" '{number:$n,title:$t,headRefName:$b,state:$s,body:"Rounds discounted prices half up instead of down.",url:("https://github.com/acme/shop/pull/"+($n|tostring))}'
+    else printf 'title:\t%s\nstate:\t%s\nnumber:\t%s\n--\nRounds discounted prices half up instead of down.\n' "$title" "$state" "$num"; fi ;;
+  "issue view"|"issue list") echo "[]" ;;
+  *) echo "gh (eval fake): unsupported: $*" >&2; exit 1 ;;
+esac

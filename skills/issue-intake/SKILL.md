@@ -71,11 +71,11 @@ Set `<run>` once to `run-$(date +%Y%m%d-%H%M)`. Give each `intake` call a 10 min
 | 9 | a question for me: `needs info`, the session asked, or two overlapping PRs to pick from | report it as blocked with the question |
 | 1 | failed (a `git` reset, `gh`, or the PR doesn't match what the session claimed) | report it, with the output |
 
-Write the owner's answer verbatim with the Write tool and run `intake answer <worktree> <file>`, then resume driving. A `needs info` answer approves the fix. For overlapping PRs, the answer names the branch to stack on.
+Write the owner's answer verbatim with the Write tool and run `intake answer <worktree> <file>`, then resume driving. A `needs info` answer goes back to the session, which reruns the verdict with it: approve a tier L plan, give the missing fact, or say not to fix. For overlapping PRs, the answer names the branch to stack on.
 
 Read `<worktree>/.issue-intake/` to diagnose sessions. The script owns `config.json`, `state`, and `msg-<k>.md`; the worker writes `verdict.md`, `step-<k>`, `question`, and `problems`. Never edit them by hand: record answers through `intake answer`. The driver uses verdict `files:` to hold for overlapping same-run fixes, stack on one open PR, or note overlaps without a PR. It verifies the draft PR marker, polls CI, sends at most two CI fix rounds, and logs ended or blocked issues to `~/.local/state/issue-intake/outcomes.jsonl`.
 
-Templates in `<dir>/scripts/messages/`: `start.md` (step 2), `fix.md` and its `review.md` bullet (step 3), `cifix.md` (step 4), and the shared `ask-rule.md`. After editing templates, run the repo's `tests/run.sh`.
+Templates in `<dir>/scripts/messages/`: `start.md` (step 2), `reverdict.md` (step 2 again after a `needs info` answer), `fix.md` and its `review.md` bullet (step 3), `cifix.md` (step 4), and the shared `ask-rule.md`. After editing templates, run the repo's `tests/run.sh`.
 
 ## Report
 
