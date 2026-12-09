@@ -21,17 +21,18 @@ Move up a tier only on evidence: the reviewer finds a design flaw, or two fixes 
 
 ## 2. Build
 
-Before writing code, load the skill for each language the change touches, by file extension: `.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`. No skill for a language: go on without one. Then apply the items the change touches. The repo's own rules and the conventions of the code around the change win over these items and the language skills; they fill the gaps.
+Before writing code, load the skill for each language the change touches, by file extension: `.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`. Also load the repo's skill for each domain the change touches, when AGENTS.md or CLAUDE.md names one. No skill for a language: go on without one. Then apply the items the change touches. The repo's own rules and the conventions of the code around the change win over these items and the language skills; they fill the gaps.
 
 1. **Shape first.** Name the data shape before logic. A state machine over booleans that must agree, a union or table over a growing if/else chain, one owner per piece of state. Keep plain code when the shape is local and won't grow.
-2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need. Before writing a helper, type, schema, fixture or test util, search for one, and use types from the module that owns them. Put a repeated literal in one constant. Merge near-identical code that differs only in data.
-3. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
-4. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters (parse, don't validate). Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
-5. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies. Export only what another module imports. Keep existing names unless the meaning changes.
-6. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault. Every shipped line traces to evidence: when evidence refutes a hypothesis, revert what it motivated.
-7. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.
-8. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change. Don't bend production code into a worse pattern to suit tests or stories. Don't add assertions on unrelated fields to existing tests.
-9. **Refactors.** Pin current behavior first (characterization test, snapshot, or output diff), then move structure. Say why before deleting a test or an assertion. Migrate every caller and delete the old API in the same change: no shims, no parallel old and new paths. Revert a reshape that doesn't lower reader load.
+2. **Subtract first.** Delete dead or duplicate code in the path you touch before adding. No guards, options, or parsers the goal does not need. Put a repeated literal in one constant. Merge near-identical code that differs only in data.
+3. **Fit the neighbours.** Before adding a helper, type, schema, component, fixture or test util, search the repo for one, and find how the same file and its neighbours do that job (`file:line`), and reuse or match it: same abstraction level and layer, same names for the same concept. Use types from the module that owns them.
+4. **Redesign, don't bolt on.** If the requirement breaks a core assumption, change the design as if it had been there from day one, and update every reference.
+5. **Boundaries.** Parse external data (input, config, network, DB rows) into typed values where it enters (parse, don't validate). Inside, trust the types: no re-validation, no redundant null checks. Make illegal states unrepresentable.
+6. **Reader load.** Inline wrappers with one caller. Returns over mutation, locals over fields. Derive values instead of syncing copies. Export only what another module imports. Keep existing names unless the meaning changes.
+7. **Root cause.** For a bug, reproduce first. Add a guard only for a state that is legitimate. If the state should never exist, fix what produced it, and every other place with the same fault. Every shipped line traces to evidence: when evidence refutes a hypothesis, revert what it motivated.
+8. **Comments.** None, except license headers, public API docs, a constraint from code we can't change, or an issue link. If our own code needs explaining, rename or extract instead.
+9. **Tests.** Assert what callers observe. A test must fail when the behavior breaks and keep passing when only the internals change. Don't bend production code into a worse pattern to suit tests or stories. Don't add assertions on unrelated fields to existing tests.
+10. **Refactors.** Pin current behavior first (characterization test, snapshot, or output diff), then move structure. Say why before deleting a test or an assertion. Migrate every caller and delete the old API in the same change: no shims, no parallel old and new paths. Revert a reshape that doesn't lower reader load.
 
 ## 3. Prove
 
@@ -56,6 +57,7 @@ Don't commit until every line holds:
 - `done` passes, and its output is in your reply.
 - The repo's test, lint, and typecheck commands pass (from AGENTS.md, CLAUDE.md, or the package scripts). A failure that also happens on the base is named, not hidden.
 - `slop-check.sh` is clean, or each remaining finding has a one-line reason.
+- You walked the repo's code-style rules (AGENTS.md, CLAUDE.md) and the touched domain and language skills rule by rule against the diff. A rule with no hit is fine; a skipped rule is not.
 - The tier's review ran: S self-check, M or L reviewer (`structure only` when review-mode runs next; self-review only when the memory wait ran out).
 - The diff holds nothing the goal didn't need: no debug output, unrelated edits, or new files you didn't mean to add.
 

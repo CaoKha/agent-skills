@@ -1,11 +1,11 @@
 ---
 name: review-mode
-description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only findings proven by a run survive, the one fact each change is safe because of gets proven or marked unproven, merge risk gets rated on damage, reach, complexity, and reversibility, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
+description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only bug findings proven by a run survive, structure is checked against the lean-mode reviewer, the one fact each change is safe because of gets proven or marked unproven, merge risk gets rated on damage, reach, complexity, and reversibility, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
 ---
 
 # Review mode
 
-Adversaries try to break the change. A finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree: note `git status --short` before you start and leave it the same at the end (delete caches your runs created). `<dir>` is the folder that holds this file. Do sections 1 to 4 in order.
+Adversaries try to break the change. A bug finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree: note `git status --short` before you start and leave it the same at the end (delete caches your runs created). `<dir>` is the folder that holds this file. Do sections 1 to 5 in order.
 
 ## 1. Frame
 
@@ -66,17 +66,21 @@ Rate it apart from the findings: a change with no findings can still be risky to
 
 Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary). Rate merge risk again at the new `HEAD`: a fix that proves a safety fact or applies `lower it` changes it.
 
-When the caller rejects earlier findings with reasons, spawn one fresh agent (section 2, first model, its own tree at `HEAD`) to judge them: the brief gives each finding with its `run` command and the rejection reason, and asks for `holds` or `overturned` per item, with the run that shows it. A reason that the failure also happens on the base holds only when the command fails at the merge base too. A reason that it is outside the intent holds only when the intent doesn't cover the failing behavior. An overturned rejection is a finding again. List the rejections that held under **Cleared**.
+When the caller rejects earlier bug findings with reasons, spawn one fresh agent (section 2, first model, its own tree at `HEAD`) to judge them: the brief gives each finding with its `run` command and the rejection reason, and asks for `holds` or `overturned` per item, with the run that shows it. A reason that the failure also happens on the base holds only when the command fails at the merge base too. A reason that it is outside the intent holds only when the intent doesn't cover the failing behavior. An overturned rejection is a finding again. List the rejections that held under **Cleared**.
 
 ### Stacks
 
 - Each PR must hold on its own, because it can land without the ones above it. A break in one PR that a later PR fixes is still a finding on the lower PR.
-- Attribute each finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
+- Attribute each bug finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
 - Run the project's build and tests at each head that lacks green CI (`gh pr checks <n>`). A red head is a finding on that PR.
 - Once, against the top of the stack: look for breakage that only the combination causes, such as two PRs that each change one side of a contract.
-- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only comment flags or questions. Else `PASS`. The verdict covers findings; merge risk is rated per PR beside it. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
+- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only structure findings, comment flags or questions. Else `PASS`. The verdict covers findings; merge risk is rated per PR beside it. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
 
-## 4. Comments
+## 4. Structure
+
+Skip this section when the caller says `bugs only`. Otherwise review the scope against `<dir>/../lean-mode/reviewer.md` in its `structure only` mode, every PR of a stack. Do it yourself when you did not write or edit the change in this session; otherwise spawn one fresh agent as in section 2 (first model, its own tree), with first line `Read <dir>/../lean-mode/reviewer.md before anything else.`, then `structure only`, every PR's scope as refs, the intent, and the tree path. Structure findings need no run. In rerun mode, first check each earlier structure finding at its `file:line`: it stays open until fixed, or until you judge the caller's rejection reason holds. Then review only `git diff <reviewed-sha> HEAD`, as section 3's rerun does.
+
+## 5. Comments
 
 Audit the comments the scope adds or changes yourself; adversaries don't. Keep only: license headers, public API doc comments, behavior forced by code we can't change (vendor, platform, protocol), issue or RFC links for a constraint code can't express, and `prettier-ignore`. Flag everything else.
 
@@ -84,7 +88,7 @@ Audit the comments the scope adds or changes yourself; adversaries don't. Keep o
 - `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `nolint`: look up the rule. If it guards correctness or safety, flag `MUST KILL`. Style-only rules pass.
 - `IMPORTANT`, `do not remove`, `fine for now`, long justifications: trace the claim in code. Unproven today means flag it, and offer a type, test, or lint that enforces the claim instead.
 
-## 5. Others' review comments
+## 6. Others' review comments
 
 When asked to triage PR or bot comments, judge each against the current tip, not the commit it was written on: `fix` (correctness, security, privacy, data, auth, billing, migration, race, or shipped behavior, confirmed now), `dismiss` (already fixed at tip, restates an intended change, or noise; give the reason), or `ask` (novel, severe, or ambiguous). When in doubt, ask.
 
@@ -92,12 +96,12 @@ When asked to triage PR or bot comments, judge each against the current tip, not
 
 - Pointers over content: refs and paths in briefs, never pasted code.
 - Trim every pasted output to the lines that show the failure.
-- No style, naming, or formatting findings.
+- Adversaries and bug findings: no style, naming, or formatting findings.
 - Remove the adversary worktrees at the end (`git worktree remove --force <path>`).
 
 ## Reply
 
-No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, merge risk, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, merge risk, finding count, structure count (not with `bugs only`). Then the sections below per PR, then a **Stack** section for combination findings.
 
 - **Merge risk.** This block, each reason one sentence:
 
@@ -112,6 +116,7 @@ No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no st
 
 - **Intent.** The restatement.
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
+- **Structure.** Section 4's findings as `file:line: problem. fix.`, or `no structure findings`. Left out with `bugs only`.
 - **Safety facts.** Each with its proof level (1 said, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran real code, 5 reproduced in the running app) and the proof, or `unproven`.
 - **Questions.** Conflicts between the intent and a safety fact or the verdict, for the author to decide. They don't count in `result`.
 - **Cleared.** Risks checked and ruled out, one line each.
@@ -119,4 +124,4 @@ No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no st
 - **Dropped.** Per adversary, the count and why.
 - **Before you merge.** The cheapest test or repro that catches the worst finding, with its path.
 
-Last line, exactly one of: `result: clean` (no verified findings and no comment flags) or `result: <n> findings, <m> comment flags`. Callers stop or loop on it.
+Last line: `result: clean` when every count is zero, else `result: <n> findings, <s> structure, <m> comment flags`, or with `bugs only` `result: <n> findings, <m> comment flags`. Callers stop or loop on it.

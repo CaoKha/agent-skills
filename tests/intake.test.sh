@@ -85,6 +85,7 @@ check "a just-sent message counts as working" equals "$rc" 3
 check "and gets no early continue" lacks "$FAKE/sent" "Continue step 3"
 m=$T/wt-a/.issue-intake/msg-3.md
 check "review-mode scopes lean-mode's reviewer to structure" has "$m" "structure only"
+check "review-mode is asked for bugs only" has "$m" 'with `bugs only` in the request'
 check "step 3 names the review skill" has "$m" "with the review-mode skill: scope origin/main...HEAD"
 check "step 3 has the PR base" has "$m" "--base main"
 check "step 3 has the closes line" has "$m" "then \`Fixes a\`"
@@ -180,6 +181,7 @@ next h
 check "custom review sends step 3" equals "$(state h)" fix
 m=$T/wt-h/.issue-intake/msg-3.md
 check "custom review keeps lean-mode's full review" lacks "$m" "structure only"
+check "custom review gets no bugs-only scope" lacks "$m" "bugs only"
 check "custom review keeps the slop check" has "$m" "slop check"
 check "custom review names the skill" has "$m" "with the other-review skill: scope origin/main...HEAD"
 

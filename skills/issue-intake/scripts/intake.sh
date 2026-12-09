@@ -355,16 +355,17 @@ choose_base() { # reads overlap output; sets stack_base, pr_base, overlap_note, 
 }
 
 send_fix() {
-  local review approval_line= lean_note= review_done= review_item= outcome="no review"
+  local review approval_line= lean_note= review_scope='' review_done= review_item= outcome="no review"
   review=$(cfg review)
   [ -s "$dir/approval" ] &&
     approval_line="Approved: $(cat "$dir/approval"). First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason."
   if [ "$review" != none ]; then
     if [ "$review" = review-mode ]; then
       lean_note="At tier M or L, run lean-mode's reviewer with 'structure only' in its brief. The review below does the bug hunt. Still run the slop check. "
+      review_scope=", with \`bugs only\` in the request: lean-mode covers structure"
     fi
     review_done=", the $review review ended in result: clean or ran 3 times"
-    review_item=$(fill review review="$review" stack_base="$stack_base")
+    review_item=$(fill review review="$review" review_scope="$review_scope" stack_base="$stack_base")
     outcome="<the review's last result line> after <n> runs"
   fi
   fill fix review_done="$review_done" lean_note="$lean_note" review_item="$review_item" outcome="$outcome" \
