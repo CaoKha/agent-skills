@@ -40,11 +40,7 @@ login_shell() {
   else getent passwd "$USER" | cut -d: -f7; fi
 }
 
-free_mb() {
-  if [ "$(uname)" = Darwin ]; then
-    vm_stat | awk '/page size/{p=$8} /Pages (free|inactive|speculative|purgeable)/{gsub(/\./,"",$NF); s+=$NF} END{print int(s*p/1048576)}'
-  else awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; fi
-}
+free_mb() { "$(dirname "$self")/../../lean-mode/scripts/free-mb.sh"; }
 
 cfg() { jq -r --arg k "$1" '.[$k] // empty' "$dir/config.json"; }
 
