@@ -23,11 +23,11 @@ My user-scope agent skills, shared by Claude Code and pi.
 ## Issue flow
 
 ```
-issue-intake → rephrase → verdict-mode ─ not fix → stop
-                                     └─ fix → lean-mode → review-mode (fix, rerun ≤ 3) → draft PR
+issue-intake → verdict-mode ─ not fix → stop
+                          └─ fix → lean-mode → review-mode (fix, rerun ≤ 3) → draft PR
 ```
 
-Each step hands the next a compact artifact instead of a re-derivation: the rephrased issue, then the verdict block (goal, plan, done check, tier, safety fact), which lean-mode takes as its frame and review-mode as its intent. One session runs the whole chain, so the fix reuses the code the verdict already read. Skills load only when the flow reaches them: a "don't fix" never loads lean-mode or review-mode.
+Each step hands the next a compact artifact instead of a re-derivation: the verdict block (goal, plan, done check, tier, safety fact), which lean-mode takes as its frame and review-mode as its intent. One session runs the whole chain, so the fix reuses the code the verdict already read. Skills load only when the flow reaches them: a "don't fix" never loads lean-mode or review-mode.
 
 The bar is pstack's (cursor/plugins): a verdict backed by a repro or trace, root-cause fixes, findings proven by a run, proof from the real thing. Its multi-model panels and delegation run only where a tier calls for them.
 
