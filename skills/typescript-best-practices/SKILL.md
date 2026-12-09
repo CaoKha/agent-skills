@@ -34,18 +34,38 @@ export function describeUpload({ upload }: { upload: Upload }): string {
 }
 ```
 
-- Brand ids and units that must not mix. Only the parser creates them: a schema's `.brand()`, or a hand parser as below.
+- Brand ids and units that must not mix. Only a check creates them, never `as`: a schema's `.brand()`, or a type guard that verifies the value, named `isX` or `hasX`. A guard that checks less than its type claims is worse than `as`.
 
 ```ts
 export type UserId = string & { readonly brand: 'UserId' }
 
+export function isUserId(raw: unknown): raw is UserId {
+  return typeof raw === 'string' && /^u_[a-z0-9]+$/.test(raw)
+}
+
 export function parseUserId({ raw }: { raw: unknown }): UserId | undefined {
-  return typeof raw === 'string' && /^u_[a-z0-9]+$/.test(raw) ? (raw as UserId) : undefined
+  return isUserId(raw) ? raw : undefined
+}
+```
+
+- Make illegal values impossible to build from the type's parts, instead of checking them at runtime: `NonEmpty<T>` for a list that can't be empty, `[T, T][]` for pairs, `{ start, durationMs }` instead of `{ start, end }` with a comment that start comes first.
+- Keep the simplest type that keeps every operation total: `T[]` is fine while nothing needs an element. Strengthen it only where the loose type forces `!`, a cast, or a "can't happen" throw. Narrow once with a guard where the loose value arrives, and the fact travels in the type.
+
+```ts
+export type NonEmpty<T> = [T, ...T[]]
+
+export function isNonEmpty<T>(items: T[]): items is NonEmpty<T> {
+  return items.length > 0
+}
+
+// Not `sessions: Session[]` with `sessions[0]!`
+export function pickNewest({ sessions }: { sessions: NonEmpty<Session> }): Session {
+  return sessions.reduce((newest, s) => (s.startedAt > newest.startedAt ? s : newest), sessions[0])
 }
 ```
 
 - Derive types from their source instead of restating them: `typeof`, indexed access, `(typeof ITEMS)[number]` over an `as const` array.
-- Pass arguments as one named object, also for callbacks, so call sites read and arguments can't swap.
+- Pass arguments as one named object, also for callbacks, so call sites read and arguments can't swap. Type guards are the exception: they take the checked value as their one positional argument, because a type predicate can't name a destructured field (TS1230).
 - Start function names with a verb.
 - Inline a prop or argument type used once.
 - Use one of `null` or `undefined` for each kind of missing value, the same along the whole path.
