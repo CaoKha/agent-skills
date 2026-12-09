@@ -28,7 +28,7 @@ impl TryFrom<u16> for Port {
 }
 ```
 
-- Give each concept its own newtype (`UserId` vs `OrderId`, `Rate` vs `Capacity`) so callers can't swap them. Merge newtypes that mean the same thing.
+- Give each concept its own newtype (`UserId` vs `TeamId`, `Rate` vs `Capacity`) so callers can't swap them. Merge newtypes that mean the same thing.
 - Replace booleans or `Option`s that must agree with an enum whose variants carry their own data.
 
 ```rust
@@ -60,7 +60,7 @@ impl Post<Published> {
 ```
 
 - Model "no value" as `Option<T>`, never as a sentinel (`""`, `-1`) or a dummy (a channel nobody reads). `Option<Box<T>>`, `Option<&T>` and `Option<NonZeroU32>` cost no extra space.
-- On a hot path, or where two copies of a function would drift apart, encode a choice known at compile time (side, direction, mode) as a const generic and branch on it with an exhaustive `match`. For a type parameter, dispatch through trait methods. Elsewhere a runtime enum argument is fine: every const value or type compiles another copy.
+- On a hot path, or where two copies of a function would drift apart, encode a choice known at compile time (direction, mode) as a const generic and branch on it with an exhaustive `match`. For a type parameter, dispatch through trait methods. Elsewhere a runtime enum argument is fine: every const value or type compiles another copy.
 - Match exhaustively. No `_ =>` arm on an enum you own, so a new variant breaks every match that must handle it.
 - Index a fixed set of enum variants with `[T; N]` behind an `Index<Variant>` impl, not a `HashMap`. Map variant to slot with an exhaustive `match`, so a new variant fails to compile until it gets a slot, or derive `ALL` and `COUNT` with strum (`VariantArray`, `EnumCount`). Add `#[repr]` only for FFI or a wire layout.
 
@@ -68,30 +68,30 @@ impl Post<Published> {
 use std::ops::Index;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Venue { North, South, East }
+pub enum Channel { Email, Sms, Push }
 
-impl Venue {
-    pub const ALL: [Self; 3] = [Self::North, Self::South, Self::East];
+impl Channel {
+    pub const ALL: [Self; 3] = [Self::Email, Self::Sms, Self::Push];
     pub const COUNT: usize = Self::ALL.len();
 
     const fn slot(self) -> usize {
         match self {
-            Self::North => 0,
-            Self::South => 1,
-            Self::East => 2,
+            Self::Email => 0,
+            Self::Sms => 1,
+            Self::Push => 2,
         }
     }
 }
 
-pub struct PerVenue<T>([T; Venue::COUNT]);
+pub struct PerChannel<T>([T; Channel::COUNT]);
 
-impl<T> Index<Venue> for PerVenue<T> {
+impl<T> Index<Channel> for PerChannel<T> {
     type Output = T;
-    fn index(&self, venue: Venue) -> &T { &self.0[venue.slot()] }
+    fn index(&self, channel: Channel) -> &T { &self.0[channel.slot()] }
 }
 
-pub fn active(weights: &PerVenue<f64>) -> impl Iterator<Item = (Venue, f64)> {
-    Venue::ALL.into_iter().map(|v| (v, weights[v])).filter(|(_, w)| *w != 0.0)
+pub fn enabled(limits: &PerChannel<u32>) -> impl Iterator<Item = (Channel, u32)> {
+    Channel::ALL.into_iter().map(|c| (c, limits[c])).filter(|(_, limit)| *limit != 0)
 }
 ```
 
@@ -234,31 +234,31 @@ Sources: [API Guidelines checklist](https://rust-lang.github.io/api-guidelines/c
 use std::{fmt, str::FromStr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Side { Bid, Ask }
+pub enum Theme { Light, Dark }
 
 #[derive(Debug)]
-pub struct UnknownSide;
+pub struct UnknownTheme;
 
-impl FromStr for Side {
-    type Err = UnknownSide;
+impl FromStr for Theme {
+    type Err = UnknownTheme;
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
-            "bid" => Ok(Self::Bid),
-            "ask" => Ok(Self::Ask),
-            _ => Err(UnknownSide),
+            "light" => Ok(Self::Light),
+            "dark" => Ok(Self::Dark),
+            _ => Err(UnknownTheme),
         }
     }
 }
 
-impl fmt::Display for Side {
+impl fmt::Display for Theme {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self { Self::Bid => "bid", Self::Ask => "ask" })
+        f.write_str(match self { Self::Light => "light", Self::Dark => "dark" })
     }
 }
 ```
 
 - Pass one argument that carries the whole intent and derive the rest from it, not several arguments that can disagree.
-- Constants that belong to a type are associated consts (`Venue::COUNT`, `Self::NAME`), read through the type. Name every magic number.
+- Constants that belong to a type are associated consts (`Channel::COUNT`, `Self::NAME`), read through the type. Name every magic number.
 - Edition 2024: return-position `impl Trait` captures every in-scope lifetime. Drop `+ 'a`. To capture fewer, write `use<..>`.
 - `pub(crate)` by default; `pub` only for other crates. `#[non_exhaustive]` on public types you expect to grow.
 - Use a builder for many optional fields, not a constructor with several `Option` arguments.
@@ -295,11 +295,11 @@ thread_local! {
     static LINE: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-pub fn format_fill(id: u64, qty: f64, emit: impl FnOnce(&str)) {
+pub fn format_event(id: u64, took_ms: u64, emit: impl FnOnce(&str)) {
     LINE.with_borrow_mut(|line| {
         line.clear();
         line.reserve(64);
-        let _ = write!(line, "fill id={id} qty={qty}");
+        let _ = write!(line, "event id={id} took_ms={took_ms}");
         emit(line);
     });
 }

@@ -15,21 +15,21 @@ Sources: [Parse, don't validate](https://lexi-lambda.github.io/blog/2019/11/05/p
 - Model states as a discriminated union, not booleans or optional fields that must agree. Handle each case in a `switch` that ends in an exhaustive check.
 
 ```ts
-type Order =
+type Upload =
   | { status: 'pending' }
-  | { status: 'filled'; price: number }
-  | { status: 'rejected'; reason: string }
+  | { status: 'done'; url: string }
+  | { status: 'failed'; reason: string }
 
-export function describeOrder({ order }: { order: Order }): string {
-  switch (order.status) {
+export function describeUpload({ upload }: { upload: Upload }): string {
+  switch (upload.status) {
     case 'pending':
-      return 'Pending'
-    case 'filled':
-      return `Filled at ${order.price}`
-    case 'rejected':
-      return `Rejected: ${order.reason}`
+      return 'Uploading'
+    case 'done':
+      return `Uploaded to ${upload.url}`
+    case 'failed':
+      return `Failed: ${upload.reason}`
     default:
-      return order satisfies never
+      return upload satisfies never
   }
 }
 ```
@@ -66,8 +66,8 @@ Sources: [Thinking in React](https://react.dev/learn/thinking-in-react), [You mi
 
 ```ts
 export const COLUMNS = [
-  { key: 'symbol', label: 'Symbol' },
-  { key: 'price', label: 'Price' },
+  { key: 'name', label: 'Name' },
+  { key: 'size', label: 'Size' },
 ] as const
 
 export type ColumnKey = (typeof COLUMNS)[number]['key']

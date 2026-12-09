@@ -19,7 +19,6 @@ Shared by every agent (Claude Code, pi). Adds to org policy and repo instruction
 
 ## Index
 
-- `git-signing.local.md`: which signing key and email to commit with, per repo owner.
 - `git-stacks.md`: fixing review comments in a stack, restacking.
 - `prs-and-commits.md`: PRs and commits: assignee, screenshots, no Claude attribution, review threads, public repos, pushing to merged branches.
 - `subagent-models.md`: which models to use for subagents.
