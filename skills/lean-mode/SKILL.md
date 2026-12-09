@@ -46,7 +46,7 @@ Run the real thing: the command, the flow, the stored value. "It compiles" and "
 - Run `<dir>/scripts/slop-check.sh [base]`. Fix each finding, or say in one line why it stays.
 - Tier S: check your own diff against items 2 to 4 (Shape, Surplus, Hidden bugs) of `<dir>/reviewer.md`. The script can't see those.
 - When review-mode runs next, skip the reviewer below: review-mode replaces it.
-- Tier M and L: run `<dir>/scripts/free-mb.sh` first. Under 3.5 GB: don't start a reviewer; review the diff yourself against `<dir>/reviewer.md` and say so in the reply. Otherwise start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
+- Tier M and L: run `<dir>/scripts/wait-free-mb.sh 3584 9` first, with a 10 min command timeout. It waits for other agents' tasks to free memory. Exit 1: run it again, at most 3 runs in all. Still under 3.5 GB after the third: review the diff yourself against `<dir>/reviewer.md` and say so in the reply. Otherwise start one fresh-context reviewer with your agent's subagent tool, on its default model unless the user named one. With no subagent tool, run your agent's CLI non-interactively in a new process with the same brief (`claude -p`, `pi -p`, `codex exec`). The brief's first line is `Read <dir>/reviewer.md before anything else.` Then give the goal, the done check, the base ref, the tier, and the paths you traced with one line each on what they hold. Don't paste the diff or file contents.
 - Fix accepted findings yourself. Reject the rest with a one-line reason. Run a second review only if a fix changed the shape.
 
 ## Before you commit
@@ -56,7 +56,7 @@ Don't commit until every line holds:
 - `done` passes, and its output is in your reply.
 - The repo's test, lint, and typecheck commands pass (from AGENTS.md, CLAUDE.md, or the package scripts). A failure that also happens on the base is named, not hidden.
 - `slop-check.sh` is clean, or each remaining finding has a one-line reason.
-- The tier's review ran: S self-check, M or L reviewer, or review-mode next.
+- The tier's review ran: S self-check, M or L reviewer (self-review only when the memory wait ran out), or review-mode next.
 - The diff holds nothing the goal didn't need: no debug output, unrelated edits, or new files you didn't mean to add.
 
 Then commit the change and its test, unless the caller said not to.
