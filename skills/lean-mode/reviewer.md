@@ -9,7 +9,7 @@ In `structure only`, skip items 1, 4, and 5, run nothing, and stop at touched co
 5. **Tests.** Flag missed behavior, a test that survives a break, or one tied to internals.
 6. **Repo rules.** Check all applicable AGENTS.md or CLAUDE.md rules, domain skills, and language skills (`.rs` → `rust-best-practices`, `.ts`/`.tsx`/`.mts`/`.cts` → `typescript-best-practices`).
 7. **Inventory.** Check new functions, types, constants, components, fixtures, and files for existing equivalents. Cite reuse at `file:line`. Leave caller counts to `slop-check.sh`.
-8. **Altitude.** Check that each addition fits the layer and abstraction level of adjacent code.
+8. **Altitude.** Check that each addition fits the layer and abstraction level of adjacent code. Flag validation of data that isn't crossing a boundary, business logic that could be a pure function called by the shell, and transport or framework types in the domain API.
 
 In a full tier L review, run a test, script, or command for each correctness finding or mark it `unproven`. Skip findings already reported by `slop-check.sh`. A simplification is a finding only as a concrete edit with the lines it saves; a pure preference is not. For each flagged pattern, include every instance in scope, across the stack if applicable.
 

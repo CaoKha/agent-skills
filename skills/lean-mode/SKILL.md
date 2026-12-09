@@ -23,12 +23,13 @@ Follow the repo's rules and neighboring code where they differ from this guidanc
 2. Remove dead or duplicate paths. Consolidate repeated literals and code that differs only in data. Skip speculative guards and options.
 3. Search for existing helpers, types, components, schemas, and fixtures before adding one. Reuse the owning module's types and match the abstraction level of adjacent code.
 4. When a core assumption breaks, redesign around it and migrate every caller.
-5. Parse external data into types at entry so internal code can rely on those types. Make illegal states unrepresentable.
-6. Favor local derived values and returns over synchronized fields and mutation. Inline one-caller wrappers and export only what callers need. Rename when the meaning changes.
-7. Fix the source of invalid state and other paths with the same fault. Guard legitimate states only. Revert changes whose premise the evidence refutes.
-8. Match surrounding comment density and idiom. Omit comments that restate the code. When your own code needs explaining, prefer a rename, extraction, or type.
-9. Test what callers observe: a test fails when the behavior breaks and passes through a pure refactor. Keep production design independent of test or story convenience and leave unrelated assertions alone.
-10. Pin behavior before refactoring. Explain removed tests or assertions. Migrate callers and remove obsolete APIs in the same change to avoid parallel paths. Revert reshaping that fails to simplify the code.
+5. Parse external data (CLI args, config, env, network, files, database rows) into domain types where it enters, so internal code trusts those types: no re-validation or redundant null checks inside. When a schema file (proto, OpenAPI, SQL migration) owns a shape, derive the type from it. Keep transport and framework types (request objects, ORM rows, generated wire types) out of the domain API. Make illegal states unrepresentable.
+6. Put business logic in pure functions with no I/O or framework dependency. Keep the shell that calls them thin.
+7. Favor local derived values and returns over synchronized fields and mutation. Inline one-caller wrappers and export only what callers need. Rename when the meaning changes.
+8. Fix the source of invalid state and other paths with the same fault. Guard legitimate states only. Revert changes whose premise the evidence refutes.
+9. Match surrounding comment density and idiom. Omit comments that restate the code. When your own code needs explaining, prefer a rename, extraction, or type.
+10. Test what callers observe: a test fails when the behavior breaks and passes through a pure refactor. Keep production design independent of test or story convenience and leave unrelated assertions alone.
+11. Pin behavior before refactoring. Explain removed tests or assertions. Migrate callers and remove obsolete APIs in the same change to avoid parallel paths. Revert reshaping that fails to simplify the code.
 
 ## Prove
 
@@ -38,7 +39,7 @@ Run the actual flow, command, or data path and show trimmed output. Run the repo
 
 ## Check the finished diff
 
-- Run `<dir>/scripts/slop-check.sh [base]`. Fix findings or give a one-line reason for each that stays. A comment finding can stay if it matches the neighbors and follows item 8.
+- Run `<dir>/scripts/slop-check.sh [base]`. Fix findings or give a one-line reason for each that stays. A comment finding can stay if it matches the neighbors and follows item 9.
 - Tier S: self-check against Shape, Surplus, and Hidden bugs in `<dir>/reviewer.md`.
 - Tier M/L: get one fresh reviewer to challenge the finished diff. When review-mode follows, use `structure only` for the reviewer or fallback self-review because review-mode handles bugs.
 - Before launching the reviewer, run `<dir>/scripts/wait-free-mb.sh 3584 9` with a 10 min timeout to leave memory for other work. On exit 1 retry, at most 3 runs total. If still under 3.5 GB, self-review against `<dir>/reviewer.md` and disclose it.
