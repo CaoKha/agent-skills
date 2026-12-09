@@ -123,4 +123,31 @@ check "caps the listing" has <(echo "$out") "... 15 more"
 run "$S" no-such-ref
 check "an unknown base is an error" equals "$rc" 2
 
+cat >impl.rs <<'EOF'
+pub struct Port(u16);
+impl std::str::FromStr for Port {
+    type Err = ();
+    fn from_str(s: &str) -> Result<Self, ()> {
+        s.parse().map(Port).map_err(|_| ())
+    }
+}
+impl Port {
+    pub fn inherent_once(&self) {}
+}
+EOF
+cat >safety.rs <<'EOF'
+fn touch() {
+    // SAFETY: only one thread runs here.
+    // It sets the variable once.
+    unsafe { std::env::set_var("A", "1") };
+    // a plain comment
+}
+EOF
+run "$S" "$base"
+check "skips a method in a trait impl" lacks <(echo "$out") "one-caller: from_str"
+check "flags an inherent method" has <(echo "$out") "impl.rs:9: one-caller: inherent_once (0 uses)"
+check "skips a SAFETY comment" lacks <(echo "$out") "safety.rs:2: comment"
+check "skips the SAFETY comment's next lines" lacks <(echo "$out") "safety.rs:3: comment"
+check "flags a comment after the unsafe block" has <(echo "$out") "safety.rs:5: comment"
+
 done_testing

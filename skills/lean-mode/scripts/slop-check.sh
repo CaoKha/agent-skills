@@ -2,6 +2,7 @@
 # Usage: slop-check.sh [base-ref]
 # Checks added lines (committed, staged, unstaged, untracked) for comments,
 # suppressions, skipped tests, debug output, TODOs, any, and one-caller symbols.
+# Skips Rust trait impl methods and `// SAFETY:` comments with their following comment lines.
 # Exits 1 when it finds something, 0 when clean, 2 on error.
 set -uo pipefail
 
@@ -68,6 +69,26 @@ findings=$({
   /^@@/ { match($0, /\+[0-9]+/); n = substr($0, RSTART + 1, RLENGTH - 1); next }
   /^\+/ { print f "\t" n "\t" substr($0, 2); n++ }
 ' | awk -F'\t' "$import_scan"'
+  function rust_trait_impl(f, l,    line, n, depth, start, opened, code) {
+    if (!(f in impl_scanned)) {
+      impl_scanned[f] = 1
+      start = -1
+      while ((getline line < f) > 0) {
+        n++
+        code = line
+        gsub(/"([^"\\]|\\.)*"|\047([^\047\\]|\\.)\047|\/\/.*/, "", code)
+        if (start < 0 && code ~ /^[ \t]*(unsafe[ \t]+)?impl([ \t<]).*[ \t]for[ \t]/) { start = depth; opened = 0 }
+        else if (start >= 0) trait_fn[f, n] = 1
+        depth += gsub(/\{/, "", code)
+        if (start >= 0 && depth > start) opened = 1
+        depth -= gsub(/\}/, "", code)
+        if (start >= 0 && opened && depth <= start) start = -1
+      }
+      close(f)
+    }
+    return (f, l) in trait_fn
+  }
+
   function rust_test(f, l,    line, n, test_attr, is_test, in_attr) {
     if (!(f in scanned)) {
       scanned[f] = 1
@@ -110,6 +131,10 @@ findings=$({
       cat = "doc-comment"
     else if ((cstyle && (t ~ /^[ \t]*(\/\/|\/\*|\*\/|\*( |$))/ || t ~ /[;{}),][ \t]+\/\/ /)) || (hstyle && t ~ /^[ \t]*#/ && !(l == 1 && t ~ /^#!/)) || (e == "sql" && t ~ /^[ \t]*--/) || t ~ /^[ \t]*<!--/)
       cat = "comment"
+    if (cat == "comment" && (t ~ /^[ \t]*\/\/[ \t]*SAFETY:/ || ((f in safety) && safety[f] == l - 1 && t ~ /^[ \t]*\/\//))) {
+      safety[f] = l
+      cat = ""
+    }
 
     decl = t
     if (cat != "") {
@@ -132,7 +157,7 @@ findings=$({
       sub(/^pub(\([^)]*\))?[ \t]+/, "", decl)
       sub(/^((async|const|unsafe)[ \t]+|extern([ \t]+"[^"]+")?[ \t]+)+/, "", decl)
       if (decl ~ /^fn[ \t]+(r#)?main([^A-Za-z0-9_]|$)/ ||
-          (decl ~ /^fn[ \t]/ && rust_test(f, l))) next
+          (decl ~ /^fn[ \t]/ && (rust_test(f, l) || rust_trait_impl(f, l)))) next
       if (!sub(/^(fn|struct|enum|trait|type)[ \t]+(r#)?/, "", decl)) next
     } else next
     if (match(decl, /^[A-Za-z_$][A-Za-z0-9_$]*/) && !in_import(f, l))
