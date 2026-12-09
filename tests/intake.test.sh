@@ -109,9 +109,14 @@ next b
 check "failing CI sends step 4" equals "$(state b)" cifix
 check "step 4 lists the failing check" has "$T/wt-b/.issue-intake/msg-4.md" "https://x/actions/runs/9/job/1"
 echo "not ours: flaky lint" >"$T/wt-b/.issue-intake/step-4"
+for step in 2 3 4; do
+  echo 1700000000 >"$T/wt-b/.issue-intake/sent-$step"
+  touch -d "@$((1700000000 + step * 60 + 10))" "$T/wt-b/.issue-intake/step-$step"
+done
 next b
 check "not ours finishes the issue" equals "$(state b)" done:finished
 check "outcome keeps the CI reason" equals "$(jq -r 'select(.id == "B") | .ci' "$ISSUE_INTAKE_LOG")" "fail, not ours: flaky lint"
+check "outcome records rounded minutes for steps 2, 3 and 4" equals "$(jq -c 'select(.id == "B") | .minutes' "$ISSUE_INTAKE_LOG")" '{"2":2.2,"3":3.2,"4":4.2}'
 echo 0 >"$FAKE/checks.exit"
 
 # Verdict only.
@@ -168,11 +173,24 @@ check "a PR that doesn't match fails" equals "$(state g)" done:failed
 check "naming each mismatch" equals "$out" "failed: failed: marker SHA '0000000' is not the worktree HEAD; marker has no review result line;"
 
 # Report and stats.
+rm "$T/wt-g/.issue-intake/sent-3"
 run "$S" report "$T/repo" r1
 check "report lists every session of the run" equals "$(wc -l <<<"$out" | tr -d ' ')" 7
+check "report omits unfinished steps from minutes" equals "$(jq -c 'select(.id == "D") | .minutes | keys' <<<"$out")" '["2"]'
+check "report omits markers without a send time" equals "$(jq -c 'select(.id == "G") | .minutes | keys' <<<"$out")" '["2"]'
 run "$S" stats
 check "stats counts each ended issue once" equals "$(jq .issues <<<"$out")" 5
 check "stats counts finished issues" equals "$(jq .status.finished <<<"$out")" 3
+
+cat >"$T/timing-outcomes.jsonl" <<'EOF'
+{"repo":"acme/app","id":"A","minutes":{"2":100,"4":100}}
+{"repo":"acme/app","id":"B","minutes":{"2":3,"3":1.2}}
+{"repo":"acme/other","id":"A","minutes":{"2":8,"3":1.3}}
+{"repo":"acme/app","id":"C"}
+{"repo":"acme/app","id":"A","minutes":{"2":4}}
+EOF
+run env ISSUE_INTAKE_LOG="$T/timing-outcomes.jsonl" "$S" stats
+check "stats takes per-step medians from latest issue outcomes with timings" equals "$(jq -c '.minutes_median' <<<"$out")" '{"2":4,"3":1.25}'
 
 # A custom review skill lets lean-mode run its full review.
 launch h fix other-review

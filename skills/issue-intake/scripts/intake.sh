@@ -241,18 +241,26 @@ ci() {
 }
 
 summary() { # one JSON object for the session in worktree $1
-  local wt=$1 dir=$1/$state_dir pr= sha= outcome= ci
+  local wt=$1 dir=$1/$state_dir pr= sha= outcome= ci step sent ended minutes
   [ -s "$dir/step-3" ] && read -r pr sha outcome <"$dir/step-3"
   ci=$(cat "$dir/ci" 2>/dev/null || true)
   grep -q '^not ours' "$dir/step-4" 2>/dev/null && ci="fail, $(head -1 "$dir/step-4")"
+  minutes=$(
+    for step in 2 3 4; do
+      [ -f "$dir/step-$step" ] && [ -f "$dir/sent-$step" ] || continue
+      sent=$(cat "$dir/sent-$step") && [ -n "$sent" ] || continue
+      ended=$(date -r "$dir/step-$step" +%s) || continue
+      printf '%s %s\n' "$step" "$((ended - sent))"
+    done | jq -Rn '[inputs | split(" ") | {(.[0]): (.[1] | tonumber / 6 | round / 10)}] | add // {}'
+  )
   jq -nc --argjson c "$(cat "$dir/config.json" 2>/dev/null || echo '{}')" --arg worktree "$wt" \
     --arg state "$(cat "$dir/state" 2>/dev/null || true)" --arg question "$(cat "$dir/question" 2>/dev/null || true)" \
     --arg verdict "$(vfield verdict)" --arg type "$(vfield type)" --arg tier "$(vfield tier)" \
     --arg evidence "$(vfield evidence | cut -d: -f1)" --arg reason "$(vfield reason)" \
-    --arg review "$outcome" --arg ci "$ci" --argjson ci_fixes "$(cat "$dir/ci-fixes" 2>/dev/null || echo 0)" \
+    --arg review "$outcome" --arg ci "$ci" --argjson ci_fixes "$(cat "$dir/ci-fixes" 2>/dev/null || echo 0)" --argjson minutes "$minutes" \
     --arg pr "$pr" --argjson problems "$(cat "$dir/problems" 2>/dev/null | jq -Rsc 'split("\n") | map(select(. != ""))')" \
     '{repo: $c.repo, id: $c.id, name: $c.name, branch: $c.branch, mode: $c.mode, $worktree, $state, $question,
-      $verdict, $type, $tier, $evidence, $reason, $review, $ci, $ci_fixes, $pr, $problems}
+      $verdict, $type, $tier, $evidence, $reason, $review, $ci, $ci_fixes, $pr, $problems, $minutes}
      | with_entries(select(.value != null and .value != "" and .value != []))'
 }
 
@@ -440,9 +448,15 @@ stats() {
     jq -c --argjson s "$state" '. + $s' <<<"$line"
   done | jq -s '
     def count(f): map(f) | group_by(.) | map({(.[0] // "none" | tostring): length}) | add // {};
+    # Step durations have one decimal, so a midpoint can have two.
+    def median:
+      sort | length as $n |
+      ((.[(($n - 1) / 2 | floor)] + .[($n / 2 | floor)]) * 50 | round / 100);
     map(select(.pr)) as $prs |
     {
       issues: length,
+      minutes_median: ([.[] | (.minutes // {}) | to_entries[]] | group_by(.key)
+        | map({(.[0].key): (map(.value) | median)}) | add // {}),
       status: count(.status),
       verdict: count(.verdict),
       tier: count(.tier),

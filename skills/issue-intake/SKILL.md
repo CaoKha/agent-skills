@@ -1,13 +1,13 @@
 ---
 name: issue-intake
-description: Pick up my Linear or GitHub issues that have no PR. For each, create a <prefix>-<slug> worktree, open a coding-agent session via herdr-core that gets a verdict-mode verdict, and on fix implements it with lean-mode, reviews it with review-mode, then opens a draft PR. Use on "issue intake", "pick up my issues". Safe to rerun.
+description: Pick up assigned Linear or GitHub issues without a PR. Start or resume herdr-core sessions for verdict, fix, review, and draft PR. Use on "issue intake" or "pick up my issues". Safe to rerun.
 ---
 
-Never delete or close anything. Use `herdr-core`, never the `herdr` CLI. `<dir>` is the folder that holds this file; `intake` = `<dir>/scripts/intake.sh`.
+Use `herdr-core`, never the `herdr` CLI. Never delete or close anything, answer a terminal dialog, or post to an issue tracker. `<dir>` holds this file. `intake` = `<dir>/scripts/intake.sh`.
 
-## 0. Parameters
+## Parameters
 
-From the arguments as `key=value`, else the default. Ask once, all together, for a required value that is missing.
+Read `key=value` arguments. Ask once for all missing required values.
 
 | Key | Default |
 | --- | --- |
@@ -24,13 +24,7 @@ From the arguments as `key=value`, else the default. Ask once, all together, for
 | `model` | none: the agent's own default |
 | `effort` | none: the agent's own default. Set it, not extra wording, to make sessions work harder or cheaper |
 
-Examples: `/issue-intake team=Platform repo=acme/app verdict-only=needs-human review=none`, `/issue-intake repo=owner/name status=in-progress`.
-
-GitHub Issues has no workflow state, so `status` there is a label filter on open issues.
-
 ## Tracker operations
-
-Every step below calls these by name.
 
 | Operation | Linear | GitHub |
 | --- | --- | --- |
@@ -45,47 +39,27 @@ Every step below calls these by name.
 | **header** | `Linear <ID>: <title>` | `GitHub <repo>#<n>: <title>` |
 | **closes** | `Fixes <ID>` | `Fixes #<n>` |
 
-## Session state
+## Plan before launch
 
-`intake` keeps each session's state in `<worktree>/.issue-intake/`, which git ignores: `config.json` (what you wrote at launch), `state` (where the session is), `msg-<k>.md` (each message sent), and what the session writes: `verdict.md`, `step-<k>` markers, `question`, `problems`. Read them to explain a session; never edit them by hand.
+- **List** issues. Find `<repo-dir>` from a cwd in `herdr-core ls --json` whose `git -C <cwd> remote get-url origin` contains `<repo>`. For renamed or transferred repositories, match `gh repo view --json nameWithOwner` there. Try the current directory too. Use `git -C <cwd> rev-parse --path-format=absolute --git-common-dir` minus `/.git`. Ask for the path if none match.
+- Set `<base>` from `git -C <repo-dir> symbolic-ref --short refs/remotes/origin/HEAD` without `origin/`, or use `main`.
+- Prefix by **type** (case-insensitive): Bug → `fix`, Feature/Improvement/enhancement → `feat`, Performance/perf → `perf`, Refactor → `refactor`, Docs/documentation → `docs`, Chore → `chore`. Infer from the title if absent. Keep the prefix through verdict, commit, and PR title.
+- Slug the title to 2–4 kebab-case words. Branch `<prefix>/<slug>`, worktree `~/.herdr/worktrees/<repo name>/<prefix>-<slug>`. Use tracker **name** for `<name>`.
+- Skip **has PR** after **fetch** (reason "PR"), existing `herdr-core ls --all --json --label <dedup label>` sessions ("session"), and matches in `git -C <repo-dir> worktree list` by slug, tracker name, or ID ("worktree <name>") unless approved for reuse. Skip partial slug matches ("maybe started") and occupied planned names ("name taken").
+- Show a table: ID, title, branch, mode, action or skip reason. Mode is `verdict only` for a matching label, else `fix`. Cap new sessions at `max`. Wait for confirmation, including any reuse.
 
-## 1. Collect
+## Launch and drive
 
-- **list**.
-- `<repo-dir>`: a `cwd` from `herdr-core ls --json` whose `git -C <cwd> remote get-url origin` contains `<repo>`, or, when the remote names another owner or name (a renamed or transferred repo), whose `gh repo view --json nameWithOwner` run in `<cwd>` returns `<repo>`; else the current directory if it matches; take `git -C <cwd> rev-parse --path-format=absolute --git-common-dir`, minus `/.git`. None: ask me for the path.
-- `<base>`: `git -C <repo-dir> symbolic-ref --short refs/remotes/origin/HEAD`, minus `origin/`; else `main`.
+Set `<run>` once to `run-$(date +%Y%m%d-%H%M)`. Give each `intake` call a 10 min Bash timeout. Keep at most `parallel` active sessions for this run, excluding sessions waiting on CI because they use no agent memory. On intake exit 2, stop launching and drive started sessions to an end.
 
-## 2. Name
+**Launch** when a slot is open:
 
-- Prefix by **type**, ignoring case: `Bug` → `fix`, `Feature`/`Improvement`/`enhancement` → `feat`, `Performance`/`perf` → `perf`, `Refactor` → `refactor`, `Docs`/`documentation` → `docs`, `Chore` → `chore`. None: pick from the title. The prefix stays fixed for the branch, commit, and PR title, even if the verdict's `type` differs.
-- Slug: 2–4 kebab-case words from the title.
-- Branch `<prefix>/<slug>`, worktree `~/.herdr/worktrees/<repo name>/<prefix>-<slug>`.
-- `<name>` = **name**.
+1. Set `<deadline>` once per issue to now + 2 h in epoch seconds. Run `intake gate <parallel> <deadline>` to limit busy sessions across runs and leave at least 6 GB free for reviewers. On exit 3, drive active sessions and retry.
+2. **Fetch** again after the wait because eligibility can change. Skip if no longer **eligible** or **has PR**. Switch to `verdict only` if newly labeled. Skip a change to `fix` with "mode changed to fix, ask me".
+3. With the Write tool, write the unchanged description or body to `<body-file>` = `$TMPDIR/intake-<name>.md`. Keep untrusted tracker text out of shell commands. Write `<config>` = `$TMPDIR/intake-<name>.json` with `repo`, `repo_dir`, `base`, `branch`, `worktree`, `name`, `dedup` (**dedup label**), `id` (**ID**), `header`, `url`, `closes`, `prefix`, `mode` (`fix` or `verdict only`), `review`, `run`.
+4. Run `intake launch [--reuse] <config> <body-file> -- <agent> <flags>`. Use `--reuse` only with approval. Claude flags: `--model <m> --effort <e>`. Codex: `-m <m> -c model_reasoning_effort=<e>`. pi: `--model <m> --thinking <e>`. Omit unset flags. On exit 2 with a trust prompt, ask the owner to open and trust the repo in that agent.
 
-## 3. Skip
-
-- **fetch**, then **has PR**: "PR".
-- `herdr-core ls --all --json --label <dedup label>` lists a terminal: "session".
-- `git -C <repo-dir> worktree list` has a worktree or branch whose name contains the slug, the issue's **name**, or its ID: "worktree <name>", unless I say use it. A name that shares only some of the slug's words: "maybe started".
-- Planned branch or path exists: "name taken".
-
-## 4. Plan
-
-Table: ID, title, branch, mode, action or skip reason. List "maybe started" issues as skipped; at confirm I can say use them. Mode `verdict only` if the issue has a `verdict-only` label, else `fix`. At most `max` new sessions. Wait for my confirm.
-
-
-## 5. Apply
-
-`<run>` = `run-$(date +%Y%m%d-%H%M)`, set once per run. Keep up to `parallel` of this run's sessions active (started and not ended). A session whose `next` says `working: CI running` is not active: it uses no memory. An `intake` exit of 2 means "stop the batch": start nothing new, drive the active sessions to an end, then report. Give every `intake` call a Bash timeout of 10 min.
-
-Loop until no issue is left to start and no session is active:
-
-1. **Start** the next issue while fewer than `parallel` sessions are active and the batch has not stopped:
-   1. Gate. Set `<deadline>` = now + 2 h in epoch seconds, once per issue. Then `intake gate <parallel> <deadline>`. It passes when fewer than `parallel` issue sessions (from any run) are busy and free memory is at least 6 GB, which leaves room for their review agents. Exit 3: drive the active sessions (step 2), then call it again.
-   2. **fetch** again. Not **eligible**, or **has PR**: skip it. Became `verdict only`: switch to it. Would become `fix`: skip it with reason "mode changed to fix, ask me".
-   3. With the Write tool, never through the shell (the issue body is untrusted text), write `<body-file>` = `$TMPDIR/intake-<name>.md`, the issue's description or body as fetched, unchanged, and `<config>` = `$TMPDIR/intake-<name>.json`, one JSON object: `repo`, `repo_dir`, `base`, `branch`, `worktree`, `name`, `dedup` (the **dedup label**), `id` (**ID**), `header`, `url`, `closes`, `prefix`, `mode` (`fix` or `verdict only`), `review`, `run`.
-   4. `intake launch [--reuse] <config> <body-file> -- <agent> <flags>`, with `<flags>` from `model` and `effort`: Claude `--model <m> --effort <e>`, Codex `-m <m> -c model_reasoning_effort=<e>`, pi `--model <m> --thinking <e>`; leave out what is unset. Pass `--reuse` for an existing worktree I approved. Exit 2 with a "trust this folder" prompt on screen means the agent has never opened this repo: never answer that prompt yourself; ask me to open the repo once in the agent and trust it.
-2. **Drive** each active session in turn with `intake next <worktree> <max>`, `<max>` = `540` with one active session, else `120`. It moves the session as far as it can, then says why it stopped:
+**Drive** each unfinished session, including CI waits, with `intake next <worktree> <max>` (`540` when one is active, otherwise `120`).
 
 | Exit | Meaning | Do |
 | --- | --- | --- |
@@ -97,22 +71,22 @@ Loop until no issue is left to start and no session is active:
 | 9 | a question for me: `needs info`, the session asked, or two overlapping PRs to pick from | report it as blocked with the question |
 | 1 | failed (a `git` reset, `gh`, or the PR doesn't match what the session claimed) | report it, with the output |
 
-When I answer a question, write my answer word for word to a file with the Write tool, run `intake answer <worktree> <file>`, and drive the session again. A `needs info` answer approves the fix; for overlapping PRs, the answer is the branch to stack on.
+Write the owner's answer verbatim with the Write tool and run `intake answer <worktree> <file>`, then resume driving. A `needs info` answer approves the fix. For overlapping PRs, the answer names the branch to stack on.
 
-What `next` does, so you can explain a session: after the verdict it compares the verdict's `files:` with the other issue-intake worktrees of the repo. It holds behind an overlapping fix still running in this run, stacks on one overlapping open PR, and notes an overlapping fix that has no PR yet. It then sends step 3, checks the PR against the session's marker instead of trusting it, waits on CI, and sends CI failures back as step 4, at most twice. It logs every ended or blocked issue to `~/.local/state/issue-intake/outcomes.jsonl`.
+Read `<worktree>/.issue-intake/` to diagnose sessions. The script owns `config.json`, `state`, and `msg-<k>.md`; the worker writes `verdict.md`, `step-<k>`, `question`, and `problems`. Never edit them by hand: record answers through `intake answer`. The driver uses verdict `files:` to hold for overlapping same-run fixes, stack on one open PR, or note overlaps without a PR. It verifies the draft PR marker, polls CI, sends at most two CI fix rounds, and logs ended or blocked issues to `~/.local/state/issue-intake/outcomes.jsonl`.
 
-The messages are in `<dir>/scripts/messages/`: `start.md` (step 2, the verdict), `fix.md` (step 3, fix to draft PR) with `review.md` (its review bullet), `cifix.md` (step 4), and `ask-rule.md`, which ends each one. `intake` fills them; change a message there, then run `~/.agents/tests/run.sh`.
+Templates in `<dir>/scripts/messages/`: `start.md` (step 2), `fix.md` and its `review.md` bullet (step 3), `cifix.md` (step 4), and the shared `ask-rule.md`. After editing templates, run the repo's `tests/run.sh`.
 
-## 6. Report
+## Report
 
-`intake report <repo-dir> <run>` prints one JSON line per session of this run: its state, verdict and reason, PR, review result, CI, question, and problems. Add `herdr-core read <name> --lines 40` for stuck and exited sessions, and the `risk:` line from each PR body (`gh pr view <PR> --json body`).
+Run `intake report <repo-dir> <run>`. For stuck or exited sessions add `herdr-core read <name> --lines 40`. Get the PR's `risk:` line with `gh pr view <PR> --json body`.
 
-- Started: ID, mode, branch, worktree, name.
-- Still working: ID.
-- Finished: ID, verdict with its reason or link, and for a fix the review's result line, the overall merge risk, the PR link, and CI (pass, failing with the checks, or pending, and the fix rounds it took). Order finished fixes by merge risk, highest first.
-- Stuck, exited, or failed: ID, state, the output's last lines.
-- Blocked: ID, the question or dialog. Ask me to answer here, not in the session's terminal, so `intake answer` records it.
-- Skipped: ID, reason.
-- Problems: every line of each session's `problems`, with its ID. They point at what to fix in this flow or the machine.
+- Started: ID, mode, branch, worktree, session name.
+- Working: ID.
+- Finished: ID, verdict and reason or link. For fixes include review result, merge risk, PR link, CI status, failed checks if any, and fix rounds. Sort fixes by descending risk.
+- Stuck, exited, failed: ID, state, last output lines.
+- Blocked: ID and question or dialog. Ask for question answers here so `intake answer` records them. The owner handles dialogs in the terminal.
+- Skipped: ID and reason.
+- Problems: include each `problems` line and issue ID so workflow or environment failures can be addressed.
 
-End with one line from `intake stats` when it has 20 issues or more: the share of PRs whose CI passed first time, that the review left clean, and that a reviewer sent back. These say which parts of the flow pay off.
+For 20 or more issues, end with one line from `intake stats` giving the shares of PRs with first-pass CI, clean agent review, and changes requested by a reviewer, plus the median minutes per step.

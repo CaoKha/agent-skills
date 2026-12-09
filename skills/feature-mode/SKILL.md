@@ -1,48 +1,35 @@
 ---
 name: feature-mode
-description: 'Shape a new feature before any code: restate who it is for and what they get, trace what exists, settle forks by prototype or by asking, sketch two shapes and pick one, and cut the work into slices that each end in a check. Ends in one feature block that lean-mode builds slice by slice. Writes no production code. Inspired by pstack poteto-mode''s feature playbook and architect. Use for /feature-mode, "feature mode", "start a feature", "add a feature", "design this feature", or "spec this".'
+description: 'Shape a feature and define verifiable slices for lean-mode. Use for /feature-mode, "feature mode", "start a feature", "add a feature", "design this feature", or "spec this".'
 ---
 
 # Feature mode
 
-Settle the shape of a feature before code locks in the wrong one. The output is a feature block, not a document: lean-mode takes it as its frame. `<base>` is the branch the caller names, else the repo's default branch.
+Settle the feature's shape before implementation. Define the user, what they gain, and the problem behind the request. If the request names a solution, check that it fits that problem. Edit no tracked files, commit nothing, and post nothing to trackers. Prototype in `$TMPDIR`. Open each cited `file:line` and label unsupported claims `hypothesis`. Give `don't build` when the feature would not earn its place or a smaller change serves the same need.
 
-## Hard rules
+## Base and trace
 
-- Edit no tracked file and commit nothing. Prototypes live in `$TMPDIR` and are thrown away.
-- Every `file:line` you cite is one you opened in this session.
-- Every claim is a fact (seen in code or output) or marked `hypothesis`.
-- "Don't build" is a real answer. Give it when the feature doesn't earn its place, when `<base>` already does it, or when a smaller change to something that exists gets the user the same result.
-- Trace yourself, with no subagents except step 5's adversary: lean-mode reuses the context you build.
-- Settle a fork by running something before you ask about it. Ask only what no experiment can settle: product intent, preference, scope.
+Check for existing work before designing: use the caller's base or the repo default. Run `git fetch origin <base>` and check `origin/<base>` with:
 
-## Steps
+- `gh pr list --search "<2-3 key terms>" --state all --limit 10`
+- `git log origin/<base> --oneline -S "<main symbol>"`
 
-Do them in order.
+Return `already exists` for an existing capability or `in progress` for an open PR. Trace affected entry points, reads, writes, and assumptions until you can name every affected file. Trace it yourself so implementation can reuse the context. For each third-party API, read the repo's pinned-version docs via Context7 if connected, else the installed docs, types, or source. Identify what that version provides and lacks.
 
-1. **Restate.** One line each: `user` (who consumes it: the end user, the colleague who imports the API, the next maintainer), `want` (what they can do after that they can't now), and `why` (the problem behind the ask). If the request names a solution, write the problem it solves and check that the solution fits it.
-2. **Check the base.** Run `git fetch origin <base>` and judge against `origin/<base>`. Look for what already covers the feature, and for work in flight:
-   - `gh pr list --search "<2-3 key terms>" --state all --limit 10`
-   - `git log origin/<base> --oneline -S "<main symbol>"`
-   A capability that already exists stops here with `verdict: already exists`. An open PR stops here with `verdict: in progress`.
-3. **Trace.** From each entry point the feature touches (route, command, handler, component, job), follow the data it reads and writes. List each place that assumes the shape you will change. For each third-party framework or library API the feature will use, read the docs for the version the repo pins (the Context7 MCP when it is connected, else the installed package's own docs, types or source): what it already provides, and what that version lacks. Stop once you can name every file the feature changes.
-4. **Forks.** List the open choices. For each one, write whether a run can settle it.
-   - A run can settle it (behavior, timing, which library does X, how a layout feels): prototype it in `$TMPDIR`, the smallest script or plain HTML that shows the difference. A new interaction with no precedent in the repo gets 2-3 variants behind one switcher, a screenshot each. Decide from what you saw.
-   - Only the user can settle it: ask, at most three questions in one message, each with your recommended answer and the reason. When the user isn't there (a caller ran this unattended), take the recommendation and mark it `assumed`.
-5. **Shape.** Name the data shape before any logic: the types, who owns each piece of state, and the structure that keeps the domain out of scattered conditionals (a state machine over booleans that must agree, a union or table over a growing if/else, a typed model over loose parameters). Keep plain code when the shape is local and won't grow.
-   - Sketch two different shapes: types, signatures, and module boundaries, about 20 lines each.
-   - Pick the one where each piece of state has one owner, each task has one way to do it, and callers need to know least. Say in one line why the other lost.
-   - If the feature breaks an assumption the code was built on, shape it as if it had been there from day one, and list every caller that has to move.
-   - Nothing in the shape serves a want the user didn't state.
-   - Name what to delete first: dead code, duplicate paths, or an option the new shape makes useless.
-   - List what the user sees in each state the shape allows: empty, loading, error, partial. Every control and option earns its place; ship fewer, finished ones.
-   - A contested shape, or one with an `L` slice: before you reply, start one fresh-context adversary with your agent's subagent tool (else `claude -p`, `pi -p` or `codex exec`). Give it the `want`, both sketches, and the traced paths, and ask it to break the chosen shape: an input, a concurrent actor, or a caller it fails. Fix the shape or say in one line why the attack fails.
-6. **Slice.** Cut the work into units that each leave `<base>` working and end in a check that can pass or fail. Scaffolding comes first (shared types, schema, a test harness), then the core path, then edges and polish. Each slice gets a tier from the tier table in `../lean-mode/SKILL.md`, next to this skill's folder. Split an `L` slice until only the part that needs it stays `L`.
-7. **Done.** Write the check that proves the whole feature from the user's side: the command, the flow, the request, the screen. "Tests pass" is not it.
+## Choices and shape
+
+- Prototype choices a run can settle. For a new interaction with no repo precedent, show 2–3 variants in one switcher and capture each. Ask only about choices an experiment cannot settle, up to three at once with recommendations and reasons. In unattended runs use the recommendations and mark them `assumed`.
+- Sketch two shapes with types, signatures, state owners, and boundaries. Choose the simplest fit with one owner per state and the least knowledge required of callers. Explain why the other lost. If an assumption breaks, redesign around the requirement and list callers to migrate.
+- Name what to delete. Cover what users see in empty, loading, error, and partial states where reachable. Keep controls and options tied to the stated need.
+- For a contested shape or tier L slice, get one fresh adversary before replying to catch missed states or callers. Use the subagent tool or `claude -p`, `pi -p`, or `codex exec`. Give it the want, both sketches, and traced paths. Fix the shape or explain why the attack fails.
+
+## Slices
+
+Each slice must leave the base working and end in a pass/fail check. Put prerequisites before the behavior that uses them. Rate each slice with the tier table in `../lean-mode/SKILL.md`. Split L slices until only the work that needs L remains there. Define a final check that exercises the whole feature from the user's entry point.
 
 ## Reply
 
-The feature block, then at most five lines a reviewer would need. If a caller's prompt has a next step, go on to it. Otherwise stop: the user approves the shape before lean-mode starts.
+Return the block and at most five lines of reviewer context. Follow any next step the caller requested. Otherwise wait for shape approval before lean-mode.
 
 ```
 verdict: build | don't build | already exists | in progress | needs info

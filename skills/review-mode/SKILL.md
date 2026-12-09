@@ -1,20 +1,18 @@
 ---
 name: review-mode
-description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only bug findings proven by a run survive, structure is checked against the lean-mode reviewer, the one fact each change is safe because of gets proven or marked unproven, merge risk gets rated on damage, reach, complexity, and reversibility, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
+description: 'Review a diff, PR, or stack. Rerun bug findings, check structure and safety facts, rate merge risk, and audit comments. Reports only. Use for /review-mode, "review mode", "review this PR/stack", or adversarial review.'
 ---
 
 # Review mode
 
-Adversaries try to break the change. A bug finding survives only when a run proves it. Report, don't fix: edit nothing in the user's tree: note `git status --short` before you start and leave it the same at the end (delete caches your runs created). `<dir>` is the folder that holds this file. Do sections 1 to 5 in order.
+Report verified failures and what makes the change safe to merge. Open each cited `file:line` and mark unsupported claims `hypothesis`. Keep the user's tree read-only and post nothing to trackers. Record `git status --short` before review and remove only caches your checks created. `<dir>` holds this file.
 
 ## 1. Frame
 
-- **Scope.** What the caller names. Otherwise the branch diff from its merge base with the default branch, through the working tree and untracked files. A branch with no PR takes the PR path's rules except `stack.sh`: its head SHA is `HEAD`, and its intent comes from the verdict block or the commits.
-- **PR or stack.** Run `<dir>/scripts/stack.sh <top-pr>`. It fetches every head and prints the stack bottom-up, one PR per row with its parent and head SHAs. A single PR is a stack of one. Each PR is its own scope: `git diff <parent-sha>...<head-sha>`, with its own intent from its own description. Review in the PR's own tree (`adversary-tree.sh <path> <head-sha>`), never on the user's checkout.
-- **Intent.** Restate in one to three sentences what the change must do, from the user's message, commits, and PR description. Every finding is judged against it and against each behavior the PR description states. Ask only when you can't infer it.
-- **Safety facts.** Most risky-looking changes are safe because of one or two facts ("this only drops entries that are already dead"). Name them. If they hold, most risks clear at once.
-- With a verdict-mode block in context, take the intent from its `want` and `done`, the first safety fact from its `safety`, and the tier from its `tier` as is. Otherwise use the table below.
-- **Tier.** Per PR in a stack.
+- Scope: what the caller names, else the branch diff from its merge base with the default branch, including working and untracked files. A branch without a PR uses `HEAD` as its head, with intent from the verdict or commits.
+- For a PR or stack, run `<dir>/scripts/stack.sh <top-pr>` for parent and head SHAs bottom-up. Scope each PR to `git diff <parent-sha>...<head-sha>` and its own description. Use `adversary-tree.sh <path> <head-sha>` for its tree.
+- State intent from the request, commits, and each behavior promised in the PR description. Name the facts that make the change safe. With a verdict block, use its `want` and `done` for intent and its `safety` as the first fact.
+- Rate each PR using the table. With a verdict block, take the higher of its `tier` and the actual diff's tier because the fix can outgrow the plan.
 
 | Tier | When | Adversaries |
 | --- | --- | --- |
@@ -24,84 +22,63 @@ Adversaries try to break the change. A bug finding survives only when a run prov
 
 ## 2. Break
 
-- Give each adversary its own tree: `<dir>/scripts/adversary-tree.sh <path>` makes a detached worktree with the uncommitted and untracked changes copied in. Repros never touch the user's tree.
-- Find the agents: `command -v claude codex pi`. Yours is the one running this skill.
-- Pick the models, one adversary each, yours first:
-  - All three installed: each agent's default model.
-  - Two installed: each one's default model, then the next model of your family list.
-  - Only yours: your family list.
-- Tier S and M take the first model only. Tier L takes three.
+- Isolate repros: give each adversary its own tree with `<dir>/scripts/adversary-tree.sh <path> [<head-sha>]`: a PR's recorded head SHA, or no ref to copy uncommitted and untracked changes.
+- Discover agents with `command -v claude codex pi`. Put your agent first. With all three installed, use their defaults. With two, use both defaults and the next model of your family. With only yours, use its family list. Take the first model for S/M and three for L.
 - Family lists, in order:
   - Claude Code: `opus` at effort `xhigh`, `high`, `medium`.
   - Codex: `gpt-6.2-sol` at reasoning effort `xhigh`, `high`, `medium`.
   - pi: `opencode-go/deepseek-v4.1-flash`, `opencode-go/gpt-6-luna:xhigh`, `opencode-go/gpt-6-luna:max`.
-- Memory: each adversary takes about 1.5 GB with its test runs. Run `<dir>/scripts/free-mb.sh` and start at most (free MB − 2048) / 1536 adversaries at once, and at least one. Start each of the rest when an earlier one finishes, and say so under **Dropped**. Check again before the rerun's rejection judge; it waits for a running adversary to finish if free memory is under 3.5 GB.
-- Spawn the adversaries that fit in one message, in the background, each started in its own tree:
-  - On your agent, use its subagent tool. pi: `subagent` with `agent: adversary` and an explicit `model`. Claude Code: the Agent tool, with `model` and `effort` for a family-list model. Codex has none: use `codex exec`.
-  - On another agent, run its CLI non-interactively: `claude -p`, `codex exec`, `pi -p`. A default model takes no model flag. A family-list model takes `claude --model <m> --effort <e>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`.
-- An agent that fails to start (auth, quota): replace it with the next model of your family list, and say so under **Dropped**.
-- Brief, nothing more: first line `Read <dir>/adversary.md before anything else.`, then the scope as refs and the PR number when there is one, the intent, the safety facts, and the worktree path. Don't paste the diff or file contents.
-- Tier S without a subagent: follow `adversary.md` yourself.
+- Run `<dir>/scripts/free-mb.sh`. With tests, each adversary needs about 1.5 GB. Leave 2048 MB headroom: start at most (free MB − 2048) / 1536 at once, with a minimum of one. Start the rest as slots free and note it under **Dropped**. Recheck before the rejection judge. Below 3.5 GB, wait for a running adversary to finish.
+- Start agents that fit together in the background. For your own agent, use the subagent tool. pi uses `subagent` with `agent: adversary` and explicit `model`. Claude Code uses Agent with `model` and `effort` for family models. For Codex use `codex exec`.
+- For other agents use `claude -p`, `codex exec`, or `pi -p`. Omit model flags for defaults. For family models use `claude --model <m> --effort <e>`, `codex exec -m <m> -c model_reasoning_effort=<e>`, or `pi --provider opencode-go --model <m>`. Replace a failed launch with the next family model and note it under **Dropped**.
+- Open each brief with `Read <dir>/adversary.md before anything else.` Give refs, PR number if any, intent, safety facts, and tree path. Use pointers so the reviewer reads the source directly. For S when reviewing yourself, follow the same adversary guide.
 
 ## 3. Verify
 
-- Drop any finding without a `run` command and its `got` output: it was not proven. Comment flags are a separate list and need no run. A `model only` race and a `not run` tool go under **Questions**.
-- Rerun each finding's command yourself. Keep it when the output shows the failure and the failure breaks the intent. Drop the rest with a one-line reason.
-- These are questions for the author, not findings: list them under **Questions**. A failure the intent itself asks for that breaks only a stated safety fact or the verdict's claim. A result on an input the intent says nothing about (future-dated data when the intent covers past data, say).
-- Merge findings that share a root cause. Keep every verified finding from every adversary: they find different failures, so don't pick one list.
-- Before removing adversary worktrees, copy each kept finding's repro files to `$TMPDIR/review-<reviewed-sha>/` and point its `run` line there, so a rerun can execute it.
-- Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
+- Drop candidates missing `run` or `got`. Rerun every remaining command yourself and keep it only when the failure breaks intent, or shows an unrequested behavior change (same input, different result at base and head). Give a one-line reason for each drop. Merge findings with one root cause and retain verified findings across all adversaries.
+- Put `model only`, `not run`, failures on inputs outside the stated intent, and conflicts where required behavior breaks a safety or verdict claim under **Questions**.
+- For a safety fact below level 4, try a cheap real-code script before marking it `unproven`.
+- Preserve kept repros before removing the trees: copy them to `$TMPDIR/review-<reviewed-sha>/` and point `run` there. Remove your trees with `git worktree remove --force <path>`.
 
 ### Merge risk
 
-Rate it apart from the findings: a change with no findings can still be risky to merge.
+Rate risk independently of findings. Take the highest rating per axis from any adversary. Lower a rating only with contradicting `file:line` evidence under **Cleared**. For self-review use the scale in `adversary.md`.
 
-- Per axis (damage, reach, complexity, reversibility), take the highest rating any adversary gave, with its reason. Lower one only by citing the `file:line` that contradicts its reason, and say so under **Cleared**. When you rate it yourself (tier S, no adversary), use the scale in `adversary.md`.
-- `unknown` on any axis counts as `high`.
-- Overall = the highest of damage, reach, and complexity. `one-way` raises it one level, up to `high`.
-- An `unproven` safety fact makes overall `high`: the change is safe because of a fact nobody showed.
-- `lower it`: the smallest change to the diff that would drop overall one level (a flag, a split, a test that proves the safety fact, an expand-then-contract migration), or `none`.
+- `unknown` counts as `high`. Overall is the highest of damage, reach, and complexity. Raise it one level for `one-way`, capped at `high`.
+- Any `unproven` safety fact sets overall to `high`.
+- For `lower it`, give the smallest diff change that drops overall one level, or `none`.
 
 ### Rerun after fixes
 
-Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary). Rate merge risk again at the new `HEAD`: a fix that proves a safety fact or applies `lower it` changes it.
+When this session has a `reviewed:` line for the same scope, rerun earlier findings and keep any that still fail. Then self-review only `git diff <reviewed-sha> HEAD` against `adversary.md`. Get fresh adversaries again only after a shape change (type, state, or module boundary). Rate risk at the new head.
 
-When the caller rejects earlier bug findings with reasons, spawn one fresh agent (section 2, first model, its own tree at `HEAD`) to judge them: the brief gives each finding with its `run` command and the rejection reason, and asks for `holds` or `overturned` per item, with the run that shows it. A reason that the failure also happens on the base holds only when the command fails at the merge base too. A reason that it is outside the intent holds only when the intent doesn't cover the failing behavior. An overturned rejection is a finding again. List the rejections that held under **Cleared**.
+For rejected bug findings, give one fresh judge (section 2's first model, its own tree at `HEAD`) the findings, commands, and rejection reasons. Require `holds` or `overturned` per item with a supporting run. A base failure must reproduce at the merge base. A scope rejection holds only when intent excludes the behavior. Restore overturned findings and record upheld rejections under **Cleared**.
 
 ### Stacks
 
-- Each PR must hold on its own, because it can land without the ones above it. A break in one PR that a later PR fixes is still a finding on the lower PR.
-- Attribute each bug finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
-- Run the project's build and tests at each head that lacks green CI (`gh pr checks <n>`). A red head is a finding on that PR.
-- Once, against the top of the stack: look for breakage that only the combination causes, such as two PRs that each change one side of a contract.
-- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only structure findings, comment flags or questions. Else `PASS`. The verdict covers findings; merge risk is rated per PR beside it. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
+- Judge every PR at its own head because it may land alone. Attribute a failure to the lowest PR that introduces it by rerunning at its parent, where it must pass.
+- Run the build and tests at each head without green CI (`gh pr checks <n>`). A red head is a finding on that PR.
+- Check the top once for failures caused by combining PRs.
+- Record head SHA and verdict per PR. Use `FAIL` for verified wrong behavior, `PASS+NOTES` for test gaps, structure findings, comment flags, or questions only, and `PASS` otherwise. Rate risk separately. After a restack, keep a verdict only if the PR's `git patch-id` matches.
 
 ## 4. Structure
 
-Skip this section when the caller says `bugs only`. Otherwise review the scope against `<dir>/../lean-mode/reviewer.md` in its `structure only` mode, every PR of a stack. Do it yourself when you did not write or edit the change in this session; otherwise spawn one fresh agent as in section 2 (first model, its own tree), with first line `Read <dir>/../lean-mode/reviewer.md before anything else.`, then `structure only`, every PR's scope as refs, the intent, and the tree path. Structure findings need no run. In rerun mode, first check each earlier structure finding at its `file:line`: it stays open until fixed, or until you judge the caller's rejection reason holds. Then review only `git diff <reviewed-sha> HEAD`, as section 3's rerun does.
+Skip with `bugs only`. Review each scope, including every PR in a stack, against `<dir>/../lean-mode/reviewer.md` in `structure only` mode. If you wrote or edited the change this session, use one fresh agent (section 2's first model, its own tree). Start the brief with `Read <dir>/../lean-mode/reviewer.md before anything else.` Give `structure only`, refs, intent, and tree path. No run required. On rerun, check each old finding at its `file:line` and keep it open until fixed or its rejection holds. Then review only the delta from the prior reviewed SHA.
 
 ## 5. Comments
 
-Audit the comments the scope adds or changes yourself; adversaries don't. Keep only: license headers, public API doc comments, behavior forced by code we can't change (vendor, platform, protocol), issue or RFC links for a constraint code can't express, and `prettier-ignore`. Flag everything else.
+Audit added or changed comments yourself. Match surrounding density and idiom. Flag comments that restate the code. If our own code needs explaining, suggest a rename, extraction, or type.
 
-- A comment explaining our own surprising code: flag the symbol `MUST KILL` with the rename, extract, or type that makes the comment unnecessary.
-- `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, `nolint`: look up the rule. If it guards correctness or safety, flag `MUST KILL`. Style-only rules pass.
-- `IMPORTANT`, `do not remove`, `fine for now`, long justifications: trace the claim in code. Unproven today means flag it, and offer a type, test, or lint that enforces the claim instead.
+- Check what `eslint-disable`, `@ts-ignore`, `@ts-expect-error`, `# type: ignore`, and `nolint` suppress. Flag suppressions of correctness or safety checks.
+- Trace claims such as `IMPORTANT` or `do not remove`. Flag unsupported claims and suggest a type, test, or lint to enforce them.
 
 ## 6. Others' review comments
 
-When asked to triage PR or bot comments, judge each against the current tip, not the commit it was written on: `fix` (correctness, security, privacy, data, auth, billing, migration, race, or shipped behavior, confirmed now), `dismiss` (already fixed at tip, restates an intended change, or noise; give the reason), or `ask` (novel, severe, or ambiguous). When in doubt, ask.
-
-## Token rules
-
-- Pointers over content: refs and paths in briefs, never pasted code.
-- Trim every pasted output to the lines that show the failure.
-- Adversaries and bug findings: no style, naming, or formatting findings.
-- Remove the adversary worktrees at the end (`git worktree remove --force <path>`).
+When asked to triage PR or bot comments, judge them at the current tip. Use `fix` for a confirmed defect, `dismiss` with a reason for fixed, intended, or irrelevant items, and `ask` for novel, severe, or unclear items. When in doubt, ask.
 
 ## Reply
 
-No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, merge risk, finding count, structure count (not with `bugs only`). Then the sections below per PR, then a **Stack** section for combination findings.
+First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, merge risk, finding count, structure count (not with `bugs only`). Then the sections below per PR, then a **Stack** section for combination findings.
 
 - **Merge risk.** This block, each reason one sentence:
 
@@ -118,9 +95,9 @@ No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no st
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.
 - **Structure.** Section 4's findings as `file:line: problem. fix.`, or `no structure findings`. Left out with `bugs only`.
 - **Safety facts.** Each with its proof level (1 said, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran real code, 5 reproduced in the running app) and the proof, or `unproven`.
-- **Questions.** Conflicts between the intent and a safety fact or the verdict, for the author to decide. They don't count in `result`.
+- **Questions.** Questions from section 3 for the author. Exclude them from `result`.
 - **Cleared.** Risks checked and ruled out, one line each.
-- **Comments.** Deletion count and `MUST KILL` flags, one line each.
+- **Comments.** Deletion count and flags, one line each.
 - **Dropped.** Per adversary, the count and why.
 - **Before you merge.** The cheapest test or repro that catches the worst finding, with its path.
 
