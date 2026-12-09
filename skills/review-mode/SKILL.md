@@ -1,6 +1,6 @@
 ---
 name: review-mode
-description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only findings proven by a run survive, the one fact each change is safe because of gets proven or marked unproven, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
+description: 'Rigorous review of a PR, a stack of PRs, a branch, or a diff: fresh agents try to break it, only findings proven by a run survive, the one fact each change is safe because of gets proven or marked unproven, merge risk gets rated on damage, reach, complexity, and reversibility, and comments get audited. A stack gets a verdict per PR. Reports, never fixes. A condensed merge of pstack interrogate, blast-radius, no-comments, and stack verification. Use for /review-mode, "review mode", "rigorous review", "review this PR/stack", "adversarial review", or "what could this break".'
 ---
 
 # Review mode
@@ -52,9 +52,19 @@ Adversaries try to break the change. A finding survives only when a run proves i
 - Before removing adversary worktrees, copy each kept finding's repro files to `$TMPDIR/review-<reviewed-sha>/` and point its `run` line there, so a rerun can execute it.
 - Check each safety fact's proof level. Below level 4, try the cheapest script that calls the real code before you mark it `unproven`.
 
+### Merge risk
+
+Rate it apart from the findings: a change with no findings can still be risky to merge.
+
+- Per axis (damage, reach, complexity, reversibility), take the highest rating any adversary gave, with its reason. Lower one only by citing the `file:line` that contradicts its reason, and say so under **Cleared**. When you rate it yourself (tier S, no adversary), use the scale in `adversary.md`.
+- `unknown` on any axis counts as `high`.
+- Overall = the highest of damage, reach, and complexity. `one-way` raises it one level, up to `high`.
+- An `unproven` safety fact makes overall `high`: the change is safe because of a fact nobody showed.
+- `lower it`: the smallest change to the diff that would drop overall one level (a flag, a split, a test that proves the safety fact, an expand-then-contract migration), or `none`.
+
 ### Rerun after fixes
 
-Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary).
+Rerun mode applies when your earlier reply in this session has a `reviewed:` line for this scope. Otherwise do a full review. Don't start over. Rerun each earlier finding's command: it must pass now. Then review only `git diff <reviewed-sha> HEAD` (the SHA from your last reply's `reviewed:` line), yourself, against `adversary.md`. Spawn fresh adversaries again only when a fix changed the shape (a new type, state, or module boundary). Rate merge risk again at the new `HEAD`: a fix that proves a safety fact or applies `lower it` changes it.
 
 When the caller rejects earlier findings with reasons, spawn one fresh agent (section 2, first model, its own tree at `HEAD`) to judge them: the brief gives each finding with its `run` command and the rejection reason, and asks for `holds` or `overturned` per item, with the run that shows it. A reason that the failure also happens on the base holds only when the command fails at the merge base too. A reason that it is outside the intent holds only when the intent doesn't cover the failing behavior. An overturned rejection is a finding again. List the rejections that held under **Cleared**.
 
@@ -64,7 +74,7 @@ When the caller rejects earlier findings with reasons, spawn one fresh agent (se
 - Attribute each finding to the lowest PR that introduces it: rerun its command at that PR's parent SHA. Passing there means this PR introduced it.
 - Run the project's build and tests at each head that lacks green CI (`gh pr checks <n>`). A red head is a finding on that PR.
 - Once, against the top of the stack: look for breakage that only the combination causes, such as two PRs that each change one side of a contract.
-- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only comment flags, questions, or an `unproven` safety fact. Else `PASS`. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
+- Verdict per PR: `FAIL` with any verified finding that shows wrong behavior. `PASS+NOTES` when the only findings are test gaps (the code is right but a test wouldn't catch a break), or there are only comment flags or questions. Else `PASS`. The verdict covers findings; merge risk is rated per PR beside it. Record the head SHA each verdict covers. After a restack, a verdict still holds only if `git patch-id` of the PR's diff is unchanged.
 
 ## 4. Comments
 
@@ -88,7 +98,18 @@ When asked to triage PR or bot comments, judge each against the current tip, not
 
 ## Reply
 
-No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+No preamble. First line `reviewed: <HEAD SHA>`. A single branch or PR gets no stack table and no Stack section. For a stack, open with a table bottom-up: PR, head SHA, verdict, merge risk, finding count. Then the sections below per PR, then a **Stack** section for combination findings.
+
+- **Merge risk.** This block, each reason one sentence:
+
+  ```
+  risk: <low|medium|high> (damage <rating>, reach <rating>, complexity <rating>, <two-way|one-way>)
+  - damage: <reason>
+  - reach: <reason>
+  - complexity: <reason>
+  - reversibility: <reason>
+  - lower it: <change, or none>
+  ```
 
 - **Intent.** The restatement.
 - **Findings.** Most severe first. Each: title, `file:line`, the command, trimmed output, what the intent requires, which adversaries found it. Or `no verified findings`.

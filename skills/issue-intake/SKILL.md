@@ -164,7 +164,7 @@ Step 5:
 
 ```
 5. Run the repo's checks (the test, lint, and typecheck commands named in AGENTS.md, CLAUDE.md, or the package scripts). All must pass before you push. A check that also fails on <stack base> is not yours: name it in the PR body.
-6. Push and open a draft PR assigned to me: `gh pr create --draft --assignee @me --base <pr base>`. <pr note> Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
+6. Push and open a draft PR assigned to me: `gh pr create --draft --assignee @me --base <pr base>`. <pr note> Title `<prefix>(<scope>): <subject>`, as in your commit. Body in simple technical English, under 40 lines, empty sections dropped: `## Why` (the now, want, and cause from .issue-intake/verdict.md), `## What changed`, `## Verification` (the repro failing before and passing after, trimmed), `## Merge risk` (the `risk:` block from the last review, as is), `## Review` (runs, findings fixed, findings still open, rejections that held, questions for the reviewer), then `<closes>`. Don't watch CI.
 
 End: write the PR URL as one line to .issue-intake/step-5, then print it as your last line: STEP 5 DONE: <PR URL>
 <ask rule>
@@ -176,7 +176,7 @@ From the markers, `.issue-intake/verdict.md`, and `herdr-core read <name> --line
 
 - Started: ID, mode, branch, worktree, name.
 - Still working: ID.
-- Finished: ID, verdict with its reason or link, and for a fix the commit, the review's result line, the PR link, and CI.
+- Finished: ID, verdict with its reason or link, and for a fix the commit, the review's result line, the overall merge risk from the PR body, the PR link, and CI. Order finished fixes by merge risk, highest first.
 - Stuck: ID, step, the screen's last lines.
 - Blocked or exited: ID, state, screen question or error. For a `needs info`, ask me to answer here, not in the session's terminal, so step 3 goes out with its marker.
 - Skipped: ID, reason.

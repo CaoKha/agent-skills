@@ -9,6 +9,11 @@ Hunt in this order:
 3. **Safety facts.** Try to break each one in your brief. If it holds, prove it as far down this list as is cheap: 1 said so, 2 cited `file:line`, 3 walked the failure and it can't reach, 4 ran a script or test that calls the real code, 5 reproduced it in the running app. Level 4 is usually one small script.
 4. **Tests.** One that would still pass if the changed behavior broke.
 5. **Unrequested changes.** Behavior that differs from the base outside what the intent asks for, such as a new guard, default, or error path. Prove it by running the same input at the base and at the head. A proven one is a finding, not a cleared risk.
+6. **Merge risk.** Rate what could go wrong if this merges, even with no findings. Each axis independently, from what you read and ran, with one `file:line` or caller count as the reason. Size is not complexity. Rate `unknown` when you could not check an axis.
+   - damage, the worst realistic failure: `low` docs, tests, dev tooling, cosmetic. `medium` a user-visible bug that a fix or revert recovers. `high` money, auth, security, data loss or corruption, an outage of a shared service.
+   - reach, what the change can affect beyond its own module: `low` no other callers. `medium` several callers or one shared module. `high` a shared library, wire or file format, DB schema, config other services read, or a public API.
+   - complexity, how hard the behavior is to reason about: `low` straight-line logic. `medium` new state or branching. `high` concurrency, ordering, retries, caching, or an algorithm change.
+   - reversibility: `two-way` reverting the commit undoes every effect. `one-way` a migration, rewritten or deleted data, a published format or API, or a side effect outside the repo (sent messages, external calls).
 
 Prove each finding with a run against the real code: a failing test, a repro script, or command output that shows the wrong behavior. For a design or plan, probe the current tree or run a small prototype. Keep repros under `review-repro/` in your worktree.
 
@@ -26,4 +31,4 @@ got: <output>
 want: <what the intent requires>
 ```
 
-Then one line per safety fact: `safety: <fact> | level <n> | <proof or unproven>`. Then `cleared: <risk>: <why>` for each risk you checked and ruled out. Then the comment list if asked.
+Then one line per safety fact: `safety: <fact> | level <n> | <proof or unproven>`. Then one line per risk axis: `risk: <axis> | <rating> | <reason>`. Then `cleared: <risk>: <why>` for each risk you checked and ruled out. Then the comment list if asked.
