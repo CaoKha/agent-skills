@@ -19,7 +19,6 @@ Shared by every agent (Claude Code, pi). Adds to org policy and repo instruction
 
 ## Index
 
-- `checks-and-tests.md`: when to run checks and tests; no CI watching after a push.
 - `code.md`: code rules for any language, for writing, worker specs and reviews.
 - `code.local.md`: work monorepo rules and names; read with `code.md`.
 - `git-signing.local.md`: which signing key and email to commit with, per repo owner.
