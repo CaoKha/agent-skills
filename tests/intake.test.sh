@@ -89,9 +89,9 @@ check "step 3 has the PR base" has "$m" "--base main"
 check "step 3 has the closes line" has "$m" "then \`Fixes a\`"
 check "step 3 leaves no placeholder" lacks "$m" "{{"
 open_pr a 1 "result: clean after 1 runs"
-echo '[{"name":"test","bucket":"pass","link":"l"}]' >"$FAKE/checks"
+echo '[{"name":"test","bucket":"pass","link":"l"},{"name":"policy-bot","bucket":"pending","link":"l"}]' >"$FAKE/checks"
 next a
-check "verify and CI pass finish the issue" equals "$rc" 0
+check "verify and CI pass finish the issue, approval checks ignored" equals "$rc" 0
 check "state is done:finished" equals "$(state a)" done:finished
 check "outcome is logged with the review" equals "$(jq -r 'select(.id == "A") | .review' "$ISSUE_INTAKE_LOG")" "result: clean after 1 runs"
 

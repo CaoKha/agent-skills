@@ -25,6 +25,7 @@ state_dir=.issue-intake
 self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 msgs=$(dirname "$self")/messages
 outcomes=${ISSUE_INTAKE_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/issue-intake/outcomes.jsonl}
+approval_checks='^policy-bot' # checks that wait for a human approval: never part of CI
 
 hex() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
 
@@ -219,6 +220,7 @@ ci() {
         *"no checks reported"*) out='[]' ;;
         *) echo "failed: gh pr checks: $out"; exit 1 ;;
       esac
+      out=$(jq --arg re "$approval_checks" '[.[] | select(.name | test($re) | not)]' <<<"$out")
     fi
     pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"$out")
     fail=$(jq -r '.[] | select(.bucket == "fail") | "\(.name)\t\(.link)"' <<<"$out")
