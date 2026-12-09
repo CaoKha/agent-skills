@@ -1,21 +1,29 @@
 #!/usr/bin/env bash
-# Mechanical parts of issue-intake.
+# The issue-intake state machine. The agent running the skill picks issues, writes one
+# config per issue, launches it, and calls `next` until it ends; this script does the rest.
 #   intake.sh gate <parallel> <deadline-epoch>
-#   intake.sh launch [--reuse] <repo-dir> <base> <branch> <worktree> <name> <dedup-label> <prompt-file> -- <agent> [args...]
+#   intake.sh launch [--reuse] <config.json> <body-file> -- <agent> [args...]
+#   intake.sh next <worktree> [max-seconds]
+#   intake.sh answer <worktree> <answer-file>
+#   intake.sh report <repo-dir> <run>
+#   intake.sh stats
+# Used by next, and callable for debugging:
 #   intake.sh send <name> <worktree> <k> <message-file>
 #   intake.sh step <name> <worktree> <k> [max-seconds]
 #   intake.sh overlap <repo-dir> <worktree>
 #   intake.sh verify <worktree> <review>
 #   intake.sh ci <worktree> [max-seconds]
-#   intake.sh log <worktree> <repo> <id> <status>
-#   intake.sh stats
-# Exit codes: 0 ok, 1 failed (report, next issue), 2 stop the batch, 3 call again,
-# 4 stuck, 5 blocked, 6 idle with no marker, 7 exited. ci adds: 4 pending past 60 min,
-# 6 failing after 2 fix rounds, 8 failing (send step 4).
+#   intake.sh log <worktree> <status>
+# Exit codes: 0 ok or finished, 1 failed, 2 stop the batch, 3 call again, 4 stuck,
+# 5 a dialog waits in the terminal, 6 idle with no marker, 7 exited, 9 a question for me.
+# ci adds: 4 pending past 60 min, 6 failing after 2 fix rounds, 8 failing (send step 4).
 set -euo pipefail
+shopt -u patsub_replacement 2>/dev/null || true
 
 hc=herdr-core
 state_dir=.issue-intake
+self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
+msgs=$(dirname "$self")/messages
 outcomes=${ISSUE_INTAKE_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/issue-intake/outcomes.jsonl}
 
 hex() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n'; }
@@ -35,6 +43,18 @@ free_mb() {
   if [ "$(uname)" = Darwin ]; then
     vm_stat | awk '/page size/{p=$8} /Pages (free|inactive|speculative|purgeable)/{gsub(/\./,"",$NF); s+=$NF} END{print int(s*p/1048576)}'
   else awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; fi
+}
+
+cfg() { jq -r --arg k "$1" '.[$k] // empty' "$dir/config.json"; }
+
+vfield() { sed -n "s/^$1:[[:space:]]*//p" "$dir/verdict.md" 2>/dev/null | head -1; }
+
+fill() { # fill <template> key=value...: values replace {{key}} literally, in order
+  local t kv
+  t=$(<"$msgs/$1.md")
+  shift
+  for kv in "$@"; do t=${t//"{{${kv%%=*}}}"/${kv#*=}}; done
+  printf '%s\n' "$t" | sed '/./,$!d'
 }
 
 gate() {
@@ -60,31 +80,43 @@ gate() {
 launch() {
   local reuse=
   [ "${1:-}" = --reuse ] && { reuse=1; shift; }
-  local repo_dir=$1 base=$2 branch=$3 wt=$4 name=$5 label=$6 prompt=$7
-  shift 7
+  local config=$1 body=$2
+  shift 2
   [ "${1:-}" = -- ] && shift
-  [ $# -ge 1 ] || { echo "usage: launch ... -- <agent> [args...]"; exit 2; }
+  [ $# -ge 1 ] || { echo "usage: launch [--reuse] <config.json> <body-file> -- <agent> [args...]"; exit 2; }
+  local k missing=
+  for k in repo repo_dir base branch worktree name dedup id header url closes prefix mode review run; do
+    [ -n "$(jq -r --arg k "$k" '.[$k] // empty' "$config")" ] || missing+=" $k"
+  done
+  [ -z "$missing" ] || { echo "failed: $config has no$missing"; exit 1; }
+  local wt dir name base space=
+  wt=$(jq -r .worktree "$config"); dir=$wt/$state_dir; name=$(jq -r .name "$config"); base=$(jq -r .base "$config")
 
-  local space=
   if [ -n "$reuse" ]; then
     local a
     for a in $($hc ls --json | jq -r --arg c "$wt" '.terminals[] | select(.cwd == $c) | .address'); do
       space=$($hc get "$a" | jq -r '.labels["herdr.space"] // empty') && [ -n "$space" ] && break
     done
+    rm -rf "$dir"
   else
+    local repo_dir; repo_dir=$(jq -r .repo_dir "$config")
     git -C "$repo_dir" fetch origin "$base" -q || { echo "failed: git fetch origin $base"; exit 1; }
-    git -C "$repo_dir" worktree add -q -b "$branch" "$wt" "origin/$base" || { echo "failed: worktree add $wt"; exit 1; }
+    git -C "$repo_dir" worktree add -q -b "$(jq -r .branch "$config")" "$wt" "origin/$base" || { echo "failed: worktree add $wt"; exit 1; }
   fi
   space=${space:-sp$(hex)}
 
-  mkdir -p "$wt/$state_dir"
-  echo '*' >"$wt/$state_dir/.gitignore"
-  date +%s >"$wt/$state_dir/sent-2"
+  mkdir -p "$dir"
+  echo '*' >"$dir/.gitignore"
+  cp "$config" "$dir/config.json"
+  fill start header="$(cfg header)" url="$(cfg url)" base="$base" ask_rule="$(<"$msgs/ask-rule.md")" \
+    body="$(head -c 4000 "$body")" >"$dir/msg-2.md"
+  echo verdict >"$dir/state"
+  date +%s >"$dir/sent-2"
 
   local shell; shell=$(login_shell)
   $hc run --bg --no-parent --outlive-parent --keep --name "$name" --cwd "$wt" \
-    --label "herdr.space=$space" --label "herdr.tab=tb$(hex)" --label "$label" \
-    -- "$shell" -lic 'exec "$@"' issue-intake "$@" "$(cat "$prompt")" >/dev/null ||
+    --label "herdr.space=$space" --label "herdr.tab=tb$(hex)" --label "$(cfg dedup)" \
+    -- "$shell" -lic 'exec "$@"' issue-intake "$@" "$(cat "$dir/msg-2.md")" >/dev/null ||
     { echo "stop: herdr-core run failed for $name"; exit 2; }
 
   local i j
@@ -99,9 +131,9 @@ launch() {
 }
 
 send() {
-  local name=$1 wt=$2 k=$3 file=$4
-  date +%s >"$wt/$state_dir/sent-$k"
-  rm -f "$wt/$state_dir/step-$k"
+  local name=$1 wt=$2 k=$3 file=$4 dir=$2/$state_dir
+  date +%s >"$dir/sent-$k"
+  rm -f "$dir/step-$k" "$dir/continued-$k" "$dir/question"
   $hc send "$name" "$(cat "$file")" >/dev/null
   echo "sent: step $k to $name"
 }
@@ -119,6 +151,7 @@ step() {
     $hc wait "$name" --timeout 60 >/dev/null 2>&1 || true
   done
   [ -s "$dir/step-$k" ] && { echo "marker: $(head -1 "$dir/step-$k")"; exit 0; }
+  [ $(($(date +%s) - sent)) -lt 60 ] && { echo "working: message sent under 60 s ago"; exit 3; }
   if [ "$(jq -r .state <<<"$j")" != live ]; then echo "exited: exit code $(jq -r .exit_code <<<"$j")"; screen "$name"; exit 7; fi
   if [ "$(jq -r '.status.state // empty' <<<"$j")" = blocked ]; then echo "blocked"; screen "$name"; exit 5; fi
   echo "idle: no step-$k file"
@@ -133,7 +166,7 @@ verdict_files() { # $1 = worktree: the paths on the verdict's files line, one pe
 overlap() {
   local repo_dir=$1 wt=$2 me other shared branch url state
   me=$(verdict_files "$wt")
-  [ -n "$me" ] || { echo "none: no files line in $wt/$state_dir/verdict.md"; exit 0; }
+  [ -n "$me" ] || exit 0
   git -C "$repo_dir" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r other; do
     [ "$other" = "$wt" ] && continue
     [ -f "$other/$state_dir/verdict.md" ] || continue
@@ -205,19 +238,191 @@ ci() {
   done
 }
 
-log() {
-  local wt=$1 repo=$2 id=$3 status=$4 dir=$1/$state_dir pr= sha= outcome= ci
-  field() { sed -n "s/^$1:[[:space:]]*//p" "$dir/verdict.md" 2>/dev/null | head -1; }
+summary() { # one JSON object for the session in worktree $1
+  local wt=$1 dir=$1/$state_dir pr= sha= outcome= ci
   [ -s "$dir/step-3" ] && read -r pr sha outcome <"$dir/step-3"
   ci=$(cat "$dir/ci" 2>/dev/null || true)
   grep -q '^not ours' "$dir/step-4" 2>/dev/null && ci="fail, $(head -1 "$dir/step-4")"
-  mkdir -p "$(dirname "$outcomes")"
-  jq -nc --arg time "$(date -u +%FT%TZ)" --arg repo "$repo" --arg id "$id" --arg status "$status" \
-    --arg verdict "$(field verdict)" --arg type "$(field type)" --arg tier "$(field tier)" --arg evidence "$(field evidence | cut -d: -f1)" \
+  jq -nc --argjson c "$(cat "$dir/config.json" 2>/dev/null || echo '{}')" --arg worktree "$wt" \
+    --arg state "$(cat "$dir/state" 2>/dev/null || true)" --arg question "$(cat "$dir/question" 2>/dev/null || true)" \
+    --arg verdict "$(vfield verdict)" --arg type "$(vfield type)" --arg tier "$(vfield tier)" \
+    --arg evidence "$(vfield evidence | cut -d: -f1)" --arg reason "$(vfield reason)" \
     --arg review "$outcome" --arg ci "$ci" --argjson ci_fixes "$(cat "$dir/ci-fixes" 2>/dev/null || echo 0)" \
-    --arg pr "$pr" --arg branch "$(git -C "$wt" branch --show-current 2>/dev/null || true)" \
-    '{$time, $repo, $id, $status, $verdict, $type, $tier, $evidence, $review, $ci, $ci_fixes, $pr, $branch} | with_entries(select(.value != ""))' >>"$outcomes"
-  echo "logged: $id $status to $outcomes"
+    --arg pr "$pr" --argjson problems "$(cat "$dir/problems" 2>/dev/null | jq -Rsc 'split("\n") | map(select(. != ""))')" \
+    '{repo: $c.repo, id: $c.id, name: $c.name, branch: $c.branch, mode: $c.mode, $worktree, $state, $question,
+      $verdict, $type, $tier, $evidence, $reason, $review, $ci, $ci_fixes, $pr, $problems}
+     | with_entries(select(.value != null and .value != "" and .value != []))'
+}
+
+log() {
+  local wt=$1 status=$2
+  mkdir -p "$(dirname "$outcomes")"
+  summary "$wt" | jq -c --arg time "$(date -u +%FT%TZ)" --arg status "$status" '{$time, $status} + del(.state, .question)' >>"$outcomes"
+  echo "logged: $status to $outcomes"
+}
+
+report() {
+  local repo_dir=$1 run=$2 wt
+  git -C "$repo_dir" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r wt; do
+    [ "$(jq -r '.run // empty' "$wt/$state_dir/config.json" 2>/dev/null)" = "$run" ] && summary "$wt"
+  done
+  true
+}
+
+answer() {
+  local wt=$1 file=$2 dir=$1/$state_dir
+  case $(cat "$dir/state") in
+    asked) cp "$file" "$dir/approval"; echo "approved: call next" ;;
+    overlap) head -1 "$file" >"$dir/base-choice"; echo "base chosen: call next" ;;
+    *) $hc send "$(cfg name)" "$(cat "$file")" >/dev/null; rm -f "$dir/question"; echo "answered: call next" ;;
+  esac
+}
+
+finish() { # finish <status> <exit code> <message>
+  echo "done:$1" >"$dir/state"
+  "$self" log "$wt" "$1" >/dev/null
+  echo "$1: $3"
+  exit "$2"
+}
+
+ask() { # ask <question>: blocks the session on me, logged once per question
+  local q=$1
+  if [ "$(cat "$dir/logged-question" 2>/dev/null)" != "$q" ]; then
+    "$self" log "$wt" blocked >/dev/null
+    printf '%s\n' "$q" >"$dir/logged-question"
+  fi
+  echo "question: $q"
+  exit 9
+}
+
+wait_marker() { # wait_marker <k> <seconds>: sets marker, or exits with next's code
+  local k=$1 out rc=0
+  out=$("$self" step "$(cfg name)" "$wt" "$k" "$2") || rc=$?
+  case $rc in
+    0) marker=$(head -1 "$dir/step-$k") ;;
+    3) echo "working: step $k"; exit 3 ;;
+    4) finish stuck 4 "$out" ;;
+    5) echo "dialog: step $k waits on a dialog in its terminal"; echo "$out"; exit 5 ;;
+    6)
+      [ -s "$dir/question" ] && ask "$(cat "$dir/question")"
+      if [ ! -e "$dir/continued-$k" ]; then
+        touch "$dir/continued-$k"
+        $hc send "$(cfg name)" "Continue step $k and finish it. End as the step says." >/dev/null
+        echo "working: idle with no marker, sent continue for step $k"
+        exit 3
+      fi
+      finish stuck 4 "idle in step $k with no marker after one continue"$'\n'"$out" ;;
+    7) finish exited 7 "$out" ;;
+    *) finish failed 1 "$out" ;;
+  esac
+}
+
+choose_base() { # reads overlap output; sets stack_base, pr_base, overlap_note, pr_note, or exits
+  local out=$1 base st branch other shared url prs= n=0 choice
+  base=$(cfg base)
+  stack_base=origin/$base pr_base=$base overlap_note= pr_note=
+  choice=$(cat "$dir/base-choice" 2>/dev/null || true)
+  while IFS=$'\t' read -r st branch other shared; do
+    case $st in
+      merged*)
+        git -C "$wt" fetch -q origin "$base" && git -C "$wt" reset -q --keep "origin/$base" ||
+          finish failed 1 "reset onto origin/$base failed" ;;
+      fixing)
+        if [ "$(jq -r '.run // empty' "$other/$state_dir/config.json" 2>/dev/null)" = "$(cfg run)" ] &&
+          [[ $(cat "$other/$state_dir/state" 2>/dev/null) != done:* ]]; then
+          echo "working: holds for $branch, which also changes $shared"
+          exit 3
+        fi
+        pr_note+="Under ## Review, name the overlap with $branch, which also changes $shared and has no PR yet. " ;;
+      pr\ *)
+        url=${st#pr }
+        [ -n "$choice" ] && [ "$choice" != "$branch" ] && continue
+        prs+="$url "
+        n=$((n + 1))
+        stack_base=origin/$branch pr_base=$branch
+        overlap_note="This branch now sits on $branch ($url), which also changes $shared. Check that the cause and plan in .issue-intake/verdict.md still hold on it; if not, ask me."
+        pr_note="Start the body with: Stacked on $url. $pr_note" ;;
+    esac
+  done <<<"$out"
+  [ "$n" -le 1 ] || ask "overlaps ${prs% }: answer with the branch to stack on"
+  if [ "$n" = 1 ]; then
+    git -C "$wt" fetch -q origin "$pr_base" && git -C "$wt" reset -q --keep "$stack_base" ||
+      finish failed 1 "reset onto $stack_base failed"
+  fi
+  echo "$pr_base" >"$dir/pr-base"
+}
+
+send_fix() {
+  local review approval_line= lean_note= review_done= review_item= outcome="no review"
+  review=$(cfg review)
+  [ -s "$dir/approval" ] &&
+    approval_line="Approved: $(cat "$dir/approval"). First rewrite .issue-intake/verdict.md: verdict fix, and the approval in reason."
+  if [ "$review" != none ]; then
+    lean_note="Skip lean-mode's own reviewer; the review below replaces it. Still run its slop check. "
+    review_done=", the $review review ended in result: clean or ran 3 times"
+    review_item=$(fill review review="$review" stack_base="$stack_base")
+    outcome="<the review's last result line> after <n> runs"
+  fi
+  fill fix review_done="$review_done" lean_note="$lean_note" review_item="$review_item" outcome="$outcome" \
+    stack_base="$stack_base" pr_base="$pr_base" prefix="$(cfg prefix)" closes="$(cfg closes)" \
+    ask_rule="$(<"$msgs/ask-rule.md")" pr_note="$pr_note" overlap_note="$overlap_note" \
+    approval_line="$approval_line" >"$dir/msg-3.md"
+  "$self" send "$(cfg name)" "$wt" 3 "$dir/msg-3.md" >/dev/null
+}
+
+next() {
+  local wt=$1 max=${2:-540} dir=$1/$state_dir
+  local until=$((SECONDS + max)) marker out rc left stack_base pr_base overlap_note pr_note
+  [ -s "$dir/config.json" ] || { echo "failed: no $dir/config.json; launch it first"; exit 1; }
+  while :; do
+    left=$((until - SECONDS))
+    [ "$left" -gt 0 ] || { echo "working: call again"; exit 3; }
+    case $(cat "$dir/state") in
+      done:*)
+        echo "ended: $(cat "$dir/state")"
+        exit 0 ;;
+      verdict)
+        wait_marker 2 "$left"
+        [ "$(cfg mode)" = fix ] || finish finished 0 "$marker"
+        case ${marker#verdict } in
+          fix) echo overlap >"$dir/state" ;;
+          "needs info") echo asked >"$dir/state" ;;
+          *) finish finished 0 "$marker" ;;
+        esac ;;
+      asked)
+        [ -s "$dir/approval" ] && echo overlap >"$dir/state" || ask "needs info: $(vfield reason)" ;;
+      overlap)
+        out=$("$self" overlap "$(cfg repo_dir)" "$wt") || finish failed 1 "overlap check failed: $out"
+        choose_base "$out"
+        send_fix
+        echo fix >"$dir/state" ;;
+      fix)
+        wait_marker 3 "$left"
+        out=$("$self" verify "$wt" "$(cfg review)") || finish failed 1 "$out"
+        echo ci >"$dir/state" ;;
+      ci)
+        rc=0
+        out=$("$self" ci "$wt" "$left") || rc=$?
+        case $rc in
+          0) finish finished 0 "CI $out" ;;
+          3) echo "working: CI running"; exit 3 ;;
+          4 | 6) finish finished 0 "CI $out" ;;
+          8)
+            fill cifix pr_url="$(cut -d' ' -f1 "$dir/step-3")" pr_base="$(cat "$dir/pr-base")" \
+              ask_rule="$(<"$msgs/ask-rule.md")" failing_checks="$(grep -v '^failed:' <<<"$out")" >"$dir/msg-4.md"
+            "$self" send "$(cfg name)" "$wt" 4 "$dir/msg-4.md" >/dev/null
+            echo cifix >"$dir/state" ;;
+          *) finish failed 1 "$out" ;;
+        esac ;;
+      cifix)
+        wait_marker 4 "$left"
+        case $marker in
+          pushed*) echo ci >"$dir/state" ;;
+          *) finish finished 0 "CI failing, $marker" ;;
+        esac ;;
+      *) echo "failed: unknown state $(cat "$dir/state")"; exit 1 ;;
+    esac
+  done
 }
 
 stats() {
@@ -243,13 +448,14 @@ stats() {
       ci_first_pass: ($prs | map(select(.ci == "pass" and .ci_fixes == 0)) | length),
       ci_fixed_by_agent: ($prs | map(select(.ci == "pass" and .ci_fixes > 0)) | length),
       ci_failing: ($prs | map(select((.ci // "") | startswith("fail"))) | length),
-      prs_with_changes_requested: ($prs | map(select((.changes_requested // 0) > 0)) | length)
+      prs_with_changes_requested: ($prs | map(select((.changes_requested // 0) > 0)) | length),
+      problems: (map(.problems // [] | .[]) | group_by(.) | map({(.[0]): length}) | add // {})
     }'
 }
 
-cmd=${1:?usage: intake.sh gate|launch|send|step|overlap|verify|ci|log|stats ...}
+cmd=${1:?usage: intake.sh gate|launch|next|answer|report|stats ...}
 shift
 case $cmd in
-  gate | launch | send | step | overlap | verify | ci | log | stats) "$cmd" "$@" ;;
+  gate | launch | next | answer | report | stats | send | step | overlap | verify | ci | log) "$cmd" "$@" ;;
   *) echo "unknown command: $cmd"; exit 2 ;;
 esac
